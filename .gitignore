@@ -24,5 +24,6 @@ PAAnalyzer_Qt_Portatil/
 *.ilk
 *.obj
 *.res
+*.log
 Thumbs.db
 .DS_Store
