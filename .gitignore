@@ -1,0 +1,28 @@
+# Build directories
+build/
+build_native/
+dist/
+PAAnalyzer_Qt_Portatil/
+
+# Deployed binaries & Qt runtime DLLs in project root (published via GitHub Releases)
+/*.exe
+/*.dll
+/generic/
+/iconengines/
+/imageformats/
+/networkinformation/
+/platforms/
+/styles/
+/tls/
+
+# Editor / OS
+.vs/
+.vscode/
+*.user
+*.suo
+*.pdb
+*.ilk
+*.obj
+*.res
+Thumbs.db
+.DS_Store
