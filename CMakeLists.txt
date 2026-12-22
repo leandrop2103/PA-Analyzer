@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(PAAnalyzer VERSION 1.0.3 LANGUAGES CXX)
+project(PAAnalyzer VERSION 1.0.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,7 @@ add_library(pa_dsp STATIC
     src/dsp/TransferFunctionAnalyzer.cpp
     src/dsp/SplMeter.cpp
     src/dsp/AgcDetector.cpp
+    src/dsp/PaAlignmentTools.cpp
     src/dsp/filters/WeightingCurves.cpp
 )
 target_include_directories(pa_dsp PUBLIC include)
@@ -87,6 +88,7 @@ qt_add_executable(PAAnalyzer WIN32
     src/ui/SpectrogramWidget.cpp
     src/ui/SplHudWidget.cpp
     src/ui/AboutUpdateDialog.cpp
+    src/ui/PaAlignmentAssistantDialog.cpp
     src/ui/SettingsDialog.cpp
     src/ui/MainWindow.cpp
 
@@ -95,6 +97,7 @@ qt_add_executable(PAAnalyzer WIN32
     include/pa_analyzer/ui/SpectrogramWidget.hpp
     include/pa_analyzer/ui/SplHudWidget.hpp
     include/pa_analyzer/ui/AboutUpdateDialog.hpp
+    include/pa_analyzer/ui/PaAlignmentAssistantDialog.hpp
     include/pa_analyzer/ui/SettingsDialog.hpp
     include/pa_analyzer/ui/MainWindow.hpp
 
@@ -126,14 +129,11 @@ if(WIN32)
     find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS "C:/Qt/6.8.3/msvc2022_64/bin")
     if(WINDEPLOYQT_EXECUTABLE)
         add_custom_command(TARGET PAAnalyzer POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "$<TARGET_FILE:PAAnalyzer>"
-                "${CMAKE_CURRENT_SOURCE_DIR}/PAAnalyzer.exe"
             COMMAND "${WINDEPLOYQT_EXECUTABLE}"
                 --release
                 --no-translations
-                "${CMAKE_CURRENT_SOURCE_DIR}/PAAnalyzer.exe"
-            COMMENT "Copying portable PAAnalyzer.exe and Qt runtime DLLs to project root"
+                "$<TARGET_FILE:PAAnalyzer>"
+            COMMENT "Deploying Qt 6 runtime DLLs beside build/PAAnalyzer.exe"
         )
     endif()
 else()

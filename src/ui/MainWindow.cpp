@@ -1,8 +1,10 @@
 #include "pa_analyzer/ui/MainWindow.hpp"
 
 #include "pa_analyzer/core/Version.hpp"
+#include "pa_analyzer/dsp/PaAlignmentTools.hpp"
 #include "pa_analyzer/ui/AboutUpdateDialog.hpp"
 #include "pa_analyzer/ui/LevelMeterWidget.hpp"
+#include "pa_analyzer/ui/PaAlignmentAssistantDialog.hpp"
 #include "pa_analyzer/ui/SettingsDialog.hpp"
 #include "pa_analyzer/ui/SpectrogramWidget.hpp"
 #include "pa_analyzer/ui/SpectrumWidget.hpp"
@@ -315,11 +317,23 @@ void MainWindow::buildUi() {
 
     modeLayout->addStretch(1);
 
-    // Trace Capture & CSV menu
+    // Trace Capture, Pre-Event Feedback Finder & Aguinaldo Ramos PA Alignment Assistant
+    btnFeedbackFinder_ = new QPushButton(QStringLiteral("Caça-Microfonia"), modePanel);
+    btnFeedbackFinder_->setCheckable(true);
+    btnFeedbackFinder_->setToolTip(QStringLiteral("Destaca em tempo real os Top 5 picos estreitos de microfonia (F1..F5) e o fader GEQ 1/3 de oitava exato para corte"));
+
+    btnAlignmentAssistant_ = new QPushButton(QStringLiteral("Assistente PA (Guia)"), modePanel);
+    btnAlignmentAssistant_->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #16324A; border: 1px solid #29B6F6; color: #AEEBFF; font-weight: bold; padding: 4px 10px; border-radius: 5px; }"
+        "QPushButton:hover { background-color: #1D4363; }"));
+    btnAlignmentAssistant_->setToolTip(QStringLiteral("Checklist Guiado (5 etapas), Calculadoras Delay 3ms/m + Cardioide, Polaridade Sub+Top, Cobertura e Caça-Microfonia"));
+
     btnCaptureTrace_ = new QPushButton(QStringLiteral("Capturar Trace [Espaço]"), modePanel);
     btnCaptureTrace_->setToolTip(QStringLiteral("Congela uma memória da curva atual na tela (atalho: Barra de Espaço)"));
     btnTracesMenu_ = new QPushButton(QStringLiteral("Traces / Alvo / CSV ▾"), modePanel);
 
+    modeLayout->addWidget(btnFeedbackFinder_);
+    modeLayout->addWidget(btnAlignmentAssistant_);
     modeLayout->addWidget(btnCaptureTrace_);
     modeLayout->addWidget(btnTracesMenu_);
 
@@ -437,6 +451,8 @@ void MainWindow::buildUi() {
     connect(spRefDelay_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, &MainWindow::onManualRefDelayChanged);
     connect(btnResetTf_, &QPushButton::clicked, this, &MainWindow::onResetTransferFunction);
 
+    connect(btnFeedbackFinder_, &QPushButton::toggled, this, &MainWindow::onToggleFeedbackFinder);
+    connect(btnAlignmentAssistant_, &QPushButton::clicked, this, &MainWindow::onOpenAlignmentAssistant);
     connect(btnCaptureTrace_, &QPushButton::clicked, this, &MainWindow::onCaptureTrace);
     connect(btnTracesMenu_, &QPushButton::clicked, this, &MainWindow::onShowTracesMenu);
     connect(splHud_, &SplHudWidget::calibrateClicked, this, &MainWindow::onOpenSplCalibration);
@@ -811,6 +827,55 @@ void MainWindow::onShowTracesMenu() {
     menu.exec(btnTracesMenu_->mapToGlobal(QPoint(0, btnTracesMenu_->height())));
 }
 
+void MainWindow::onToggleFeedbackFinder(bool checked) {
+    if (assistantDialog_) {
+        assistantDialog_->setFeedbackOverlayChecked(checked);
+    }
+    if (!checked) {
+        spectrumWidget_->setFeedbackPeaksOverlay(false, {});
+        return;
+    }
+    if (hasSpectrumFrame_) {
+        const float minProm = assistantDialog_ ? assistantDialog_->feedbackMinProminenceDb() : 6.5f;
+        const auto peaks = dsp::detectFeedbackPeaks(
+            lastFrame_.currentDb.data(), lastFrame_.numBins, lastFrame_.binWidthHz, 5, minProm, -85.0f);
+        spectrumWidget_->setFeedbackPeaksOverlay(true, peaks);
+    }
+}
+
+void MainWindow::onOpenAlignmentAssistant() {
+    if (!assistantDialog_) {
+        assistantDialog_ = new PaAlignmentAssistantDialog(&traceManager_, this);
+        assistantDialog_->setFeedbackOverlayChecked(btnFeedbackFinder_->isChecked());
+
+        connect(assistantDialog_, &PaAlignmentAssistantDialog::feedbackOverlayToggled, this, [this](bool en) {
+            btnFeedbackFinder_->setChecked(en);
+        });
+        connect(assistantDialog_, &PaAlignmentAssistantDialog::tracesUpdated, this, [this]() {
+            spectrumWidget_->update();
+        });
+        connect(assistantDialog_, &PaAlignmentAssistantDialog::applyReferenceDelayRequested, this, [this](float ms) {
+            spRefDelay_->setValue(ms);
+        });
+        connect(assistantDialog_, &PaAlignmentAssistantDialog::safePinkNoiseRequested, this, [this](float gainDbfs) {
+            if (const int idx = cbWaveform_->findData(static_cast<int>(dsp::GeneratorWaveform::PinkNoise)); idx >= 0) {
+                cbWaveform_->setCurrentIndex(idx);
+            }
+            slPinkVol_->setValue(static_cast<int>(std::round(gainDbfs * 2.0f)));
+            if (!engine_.isPinkNoiseActive()) {
+                onTogglePinkNoise();
+            }
+        });
+    }
+
+    if (hasSpectrumFrame_) {
+        assistantDialog_->updateLiveSpectrum(lastFrame_, config_.splCalibrated, config_.splOffsetDb);
+    }
+    assistantDialog_->show();
+    assistantDialog_->raise();
+    assistantDialog_->activateWindow();
+}
+
 void MainWindow::onOpenSplCalibration() {
     SplCalibrationDialog dlg(
         config_,
@@ -1052,6 +1117,19 @@ void MainWindow::onUiTick() {
             spectrumWidget_->setSpectrumFrame(lastFrame_);
             if (config_.viewMode == audio::AnalyzerViewMode::RtaSpectrum && config_.showSpectrogram) {
                 spectrogramWidget_->pushSpectrumFrame(lastFrame_);
+            }
+
+            if (++assistantTickCounter_ >= 6) {
+                assistantTickCounter_ = 0;
+                if (btnFeedbackFinder_->isChecked()) {
+                    const float minProm = assistantDialog_ ? assistantDialog_->feedbackMinProminenceDb() : 6.5f;
+                    const auto peaks = dsp::detectFeedbackPeaks(
+                        lastFrame_.currentDb.data(), lastFrame_.numBins, lastFrame_.binWidthHz, 5, minProm, -85.0f);
+                    spectrumWidget_->setFeedbackPeaksOverlay(true, peaks);
+                }
+                if (assistantDialog_ && assistantDialog_->isVisible()) {
+                    assistantDialog_->updateLiveSpectrum(lastFrame_, config_.splCalibrated, config_.splOffsetDb);
+                }
             }
         }
         if (config_.viewMode == audio::AnalyzerViewMode::TransferFunction

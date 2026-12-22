@@ -6,8 +6,8 @@
 
 **Analisador de Espectro FFT em Tempo Real, RTA, Espectrograma, Função de Transferência Dual-Channel e Monitor SPL/Leq para Alinhamento de Sistemas de Sonorização (PA)**
 
-[![Version](https://img.shields.io/badge/vers%C3%A3o-1.0.1-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
-[![Platform](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011%20(x64)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/vers%C3%A3o-1.0.4-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)
 [![License: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-00E676?style=for-the-badge)](LICENSE)
@@ -31,7 +31,8 @@ O **PA Analyzer Pro** transforma qualquer PC/Notebook Windows (com microfone ou 
 | 🚦 **Monitor SPL Calibrado & Semáforo $\text{L}_{\text{eq}}$** | Filtros digitais IIR **IEC 61672 Classe 1** (**A, C e Z**, `Fast 125 ms` e `Slow 1 s`), `Peak C / Z`, **`LAeq / LCeq`** (`10s`, `1m`, `5m`, `15m`) com alerta visual tipo semáforo e assistente para calibrador acústico (`94 / 114 dB SPL @ 1 kHz`). |
 | 🔊 **Gerador de Sinais Seguro para PA** | Thread WASAPI independente com **Pink Noise (`-3 dB/oct`)**, **P-Noise Periódico** (sincronizado com a FFT, zero *leakage*), **Senoide (`20 Hz–20 kHz`)** e **Sweep Log**, iniciando sempre em `-24 dBFS` com rampas de `50 ms` e limitador em `-0.5 dBFS`. |
 | 💾 **Memória de Traces, Média Espacial & CSV** | Pressione **`Espaço`** para congelar curvas coloridas, calcule **Média Espacial** real em potência linear entre posições da plateia, sobreponha **House Curve PA** e importe/exporte `.csv`. |
-| 🔄 **Auto-Update Integrado via GitHub** | Verifica automaticamente novas releases deste repositório e baixa/instala a atualização com barra de progresso em 1 clique. |
+| 🧭 **Assistente PA (Método Aguinaldo Ramos) & Caça-Microfonia** | **Checklist Guiado de 5 Etapas**, calculadoras de **Delay (`3,0 ms/m` + temperatura °C)** e **Sub Cardioide**, comparador A/B de **Polaridade Sub+Top (`0°` vs `180°`)**, diagnóstico de **Buraco no Crossover** e **Parede/Canto (*Boundary Loading*)**, **Uniformidade Frente/Centro/Fundo** e **Caça-Microfonia (`F1..F5`)** com mapeamento direto para o fader **GEQ 31 bandas (ISO 1/3 oitava)**. |
+| 🔄 **Auto-Update Hot-Swap via GitHub** | Verifica automaticamente novas releases deste repositório e substitui o executável a quente com validação SHA-256 e rollback automático. |
 
 ---
 
@@ -39,9 +40,11 @@ O **PA Analyzer Pro** transforma qualquer PC/Notebook Windows (com microfone ou 
 
 | Pacote | Descrição | Quando escolher |
 | :--- | :--- | :--- |
-| **`PAAnalyzer_Setup.exe`** | Instalador completo Windows (Qt 6.8 + atalhos + runtime VC++) | Instalação padrão em notebooks de alinhamento e house mix |
-| **`PAAnalyzer_Qt_Portatil/`** | Pasta portátil com `PAAnalyzer.exe` + DLLs Qt 6 | Levar no pendrive mantendo a interface completa Qt 6 |
-| **`PAAnalyzer_Native.exe`** | Edição **Zero-DLL** (~365 KB, Win32 + Direct2D `/MT`) | Arquivo `.exe` único ultraleve que roda direto sem nenhuma DLL |
+| **`PAAnalyzer.exe`** | **Qt 6.8 Single-File Autônomo** (DLLs Qt6 + CRT embutidas no próprio `.exe`) | Copiar apenas 1 arquivo `.exe` para qualquer PC Windows 10/11 com a interface completa Qt 6 |
+| **`PAAnalyzer_Setup.exe`** | Instalador completo Windows (Qt 6.8 + atalhos + elevação) | Instalação permanente em notebooks de alinhamento e house mix |
+| **`PAAnalyzer_Qt_Portatil/`** | Pasta portátil descompactada (`PAAnalyzer.exe` + DLLs visíveis) | Inspecionar DLLs ou rodar direto de pasta descompactada |
+| **`PAAnalyzer_Native.exe`** | Edição **Zero-DLL Nativa** (~500 KB, Win32 + Direct2D `/MT`) | Arquivo `.exe` ultracompacto sem dependência de framework |
+| **`pa-analyzer_*_amd64.deb`** | Pacote nativo **Debian 13 / Ubuntu / Parrot OS** (Qt 6 + ALSA direto `hw:`) | Rodar com acesso direto via ALSA em Linux / mesas USB class-compliant (ex.: Yamaha MG20XU) |
 
 ---
 

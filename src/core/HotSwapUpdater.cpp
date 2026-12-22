@@ -237,6 +237,15 @@ std::string stripSha256Prefix(std::string digest) {
 } // namespace
 
 std::wstring HotSwapUpdater::currentExecutablePath() {
+    wchar_t hostEnv[2048]{};
+    const DWORD envLen = GetEnvironmentVariableW(L"PA_HOST_EXE_PATH", hostEnv, 2048);
+    if (envLen > 0 && envLen < 2048) {
+        const DWORD attr = GetFileAttributesW(hostEnv);
+        if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+            return std::wstring(hostEnv, envLen);
+        }
+    }
+
     std::wstring buf(MAX_PATH, L'\0');
     for (;;) {
         const DWORD len = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
@@ -539,13 +548,24 @@ HotSwapResult HotSwapUpdater::applySwapAndRestart(const std::wstring& targetExeP
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi{};
 
-    const BOOL launched = CreateProcessW(
+    // Break away from any parent single-file launcher Job Object so the newly updated process
+    // survives cleanly when the old instance exits; fall back to normal flags if not in a Job.
+    BOOL launched = CreateProcessW(
         targetExePath.c_str(),
         cmdLine.data(),
         nullptr, nullptr, FALSE,
-        0, nullptr,
+        CREATE_BREAKAWAY_FROM_JOB, nullptr,
         workDir.empty() ? nullptr : workDir.c_str(),
         &si, &pi);
+    if (!launched) {
+        launched = CreateProcessW(
+            targetExePath.c_str(),
+            cmdLine.data(),
+            nullptr, nullptr, FALSE,
+            0, nullptr,
+            workDir.empty() ? nullptr : workDir.c_str(),
+            &si, &pi);
+    }
 
     if (!launched) {
         // Immediate rollback so the original executable stays intact

@@ -6,6 +6,7 @@ PAAnalyzer_Qt_Portatil/
 
 # Deployed binaries & Qt runtime DLLs in project root (published via GitHub Releases)
 /*.exe
+/*.deb
 /*.dll
 /generic/
 /iconengines/

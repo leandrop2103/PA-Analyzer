@@ -21,6 +21,7 @@ namespace pa::ui {
 
 class GitHubUpdater;
 class LevelMeterWidget;
+class PaAlignmentAssistantDialog;
 class SpectrogramWidget;
 class SpectrumWidget;
 class SplHudWidget;
@@ -58,6 +59,8 @@ private slots:
 
     void onCaptureTrace();
     void onShowTracesMenu();
+    void onToggleFeedbackFinder(bool checked);
+    void onOpenAlignmentAssistant();
     void onOpenSplCalibration();
 
     void onClearPeakHold();
@@ -126,6 +129,10 @@ private:
 
     QPushButton* btnCaptureTrace_{nullptr};
     QPushButton* btnTracesMenu_{nullptr};
+    QPushButton* btnFeedbackFinder_{nullptr};
+    QPushButton* btnAlignmentAssistant_{nullptr};
+    PaAlignmentAssistantDialog* assistantDialog_{nullptr};
+    int assistantTickCounter_{0};
 
     // Plots & Bottom Controls
     SpectrumWidget* spectrumWidget_{nullptr};

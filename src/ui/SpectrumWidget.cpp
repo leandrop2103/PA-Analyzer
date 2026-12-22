@@ -137,6 +137,12 @@ void SpectrumWidget::setPausedOverlay(bool paused) {
     update();
 }
 
+void SpectrumWidget::setFeedbackPeaksOverlay(bool enabled, const std::vector<dsp::FeedbackPeak>& peaks) {
+    feedbackOverlayEnabled_ = enabled;
+    feedbackPeaks_ = peaks;
+    update();
+}
+
 void SpectrumWidget::zoomIn() {
     const double logMin = std::log10(viewMinFreq_);
     const double logMax = std::log10(viewMaxFreq_);
@@ -730,6 +736,64 @@ void SpectrumWidget::paintRtaMode(QPainter& p, const QRect& plot) {
                 QPolygonF tri;
                 tri << QPointF(dx, dy - 2) << QPointF(dx - 5, dy - 9) << QPointF(dx + 5, dy - 9);
                 p.drawPolygon(tri);
+            }
+        }
+
+        // 4. Pre-Event Feedback Finder Overlay (F1..F5 + ISO 1/3-Octave GEQ fader badges)
+        if (feedbackOverlayEnabled_ && !feedbackPeaks_.empty()) {
+            QFont badgeFont = font();
+            badgeFont.setPointSizeF(7.8);
+            badgeFont.setBold(true);
+            p.setFont(badgeFont);
+
+            auto formatGeqHz = [](float hz) -> QString {
+                if (hz >= 1000.0f) {
+                    const float khz = hz / 1000.0f;
+                    if (std::abs(khz - std::round(khz)) < 0.04f) {
+                        return QStringLiteral("%1k").arg(static_cast<int>(std::round(khz)));
+                    }
+                    return QStringLiteral("%1k").arg(khz, 0, 'f', 2);
+                }
+                if (std::abs(hz - std::round(hz)) < 0.08f) {
+                    return QString::number(static_cast<int>(std::round(hz)));
+                }
+                return QString::number(hz, 'f', 1);
+            };
+
+            for (std::size_t idx = 0; idx < feedbackPeaks_.size(); ++idx) {
+                const auto& pk = feedbackPeaks_[idx];
+                if (pk.exactFreqHz < viewMinFreq_ || pk.exactFreqHz > viewMaxFreq_) continue;
+
+                const double fx = freqToX(pk.exactFreqHz, plot);
+                const double fy = std::clamp(valToY(pk.levelDb + dispOffset, dispMin, dispMax, plot),
+                                             static_cast<double>(plot.top() + 24),
+                                             static_cast<double>(plot.bottom() - 4));
+
+                p.setPen(QPen(QColor(255, 64, 129, 170), 1.1, Qt::DotLine));
+                p.drawLine(QPointF(fx, plot.top() + 2), QPointF(fx, fy));
+
+                p.setPen(QPen(QColor("#FF4081"), 1.5));
+                p.setBrush(QColor("#FF1744"));
+                p.drawEllipse(QPointF(fx, fy), 4.0, 4.0);
+
+                const QString tag = QStringLiteral("F%1 %2Hz (GEQ %3)")
+                    .arg(idx + 1)
+                    .arg(pk.exactFreqHz >= 1000.0f ? QString::number(pk.exactFreqHz, 'f', 0)
+                                                   : QString::number(pk.exactFreqHz, 'f', 1))
+                    .arg(formatGeqHz(pk.nearestIsoThirdOctaveHz));
+                const int tw = p.fontMetrics().horizontalAdvance(tag) + 12;
+                const int th = 17;
+                int bx = static_cast<int>(std::round(fx)) - tw / 2;
+                bx = std::clamp(bx, plot.left() + 3, std::max(plot.left() + 3, plot.right() - tw - 3));
+                int by = static_cast<int>(std::round(fy)) - th - 9 - static_cast<int>((idx % 2) * 18);
+                if (by < plot.top() + 3) by = plot.top() + 3 + static_cast<int>((idx % 3) * 18);
+
+                const QRect badgeRect(bx, by, tw, th);
+                p.setBrush(QColor(42, 10, 24, 232));
+                p.setPen(QPen(QColor("#FF4081"), 1.1));
+                p.drawRoundedRect(badgeRect, 4.0, 4.0);
+                p.setPen(QColor("#FFD0E0"));
+                p.drawText(badgeRect, Qt::AlignCenter, tag);
             }
         }
 

@@ -71,14 +71,15 @@ foreach ($t in $ExeTargets) {
     }
 }
 
-# 3. Check required Qt 6 + MSVC runtime DLLs in both Root and Portable folders
+# 3. Check required Qt 6 + MSVC runtime DLLs in PAAnalyzer_Qt_Portatil and build folders
 $RequiredDlls = @(
     "Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll", "Qt6Network.dll", "Qt6Svg.dll",
     "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll",
     "platforms\qwindows.dll"
 )
-foreach ($folder in @($Root, (Join-Path $Root "PAAnalyzer_Qt_Portatil"))) {
-    $folderLabel = if ($folder -eq $Root) { "Root" } else { "PAAnalyzer_Qt_Portatil" }
+foreach ($folder in @((Join-Path $Root "PAAnalyzer_Qt_Portatil"), (Join-Path $Root "build"))) {
+    if (-not (Test-Path $folder)) { continue }
+    $folderLabel = Split-Path $folder -Leaf
     $missing = @()
     foreach ($rel in $RequiredDlls) {
         if (-not (Test-Path (Join-Path $folder $rel))) { $missing += $rel }
@@ -90,13 +91,38 @@ foreach ($folder in @($Root, (Join-Path $Root "PAAnalyzer_Qt_Portatil"))) {
     }
 }
 
-# 4. Check Qt6 Root & Portable EXEs match identically by SHA-256
-$rootHash = (Get-FileHash (Join-Path $Root "PAAnalyzer.exe") -Algorithm SHA256).Hash
-$portHash = (Get-FileHash (Join-Path $Root "PAAnalyzer_Qt_Portatil\PAAnalyzer.exe") -Algorithm SHA256).Hash
-if ($rootHash -eq $portHash) {
-    Write-Pass "Qt6 Root and Portable PAAnalyzer.exe SHA-256 match"
-} else {
-    Write-Fail "Qt6 Root and Portable PAAnalyzer.exe SHA-256 MISMATCH!"
+# 4. Isolated Zero-DLL Single-File Qt6 Test (copies ONLY PAAnalyzer.exe to empty folder with clean PATH!)
+$IsoDir = Join-Path $env:TEMP "pa_zero_dll_isolated_test"
+if (Test-Path $IsoDir) { Remove-Item -Recurse -Force $IsoDir -ErrorAction SilentlyContinue }
+New-Item -ItemType Directory -Path $IsoDir -Force | Out-Null
+$IsoExe = Join-Path $IsoDir "PAAnalyzer.exe"
+Copy-Item -Force (Join-Path $Root "PAAnalyzer.exe") $IsoExe
+
+$savedPath = $env:PATH
+try {
+    # Strip Qt/compiler paths so any missing embedded DLL would fail immediately!
+    $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+    $isoOk = 0
+    for ($i = 1; $i -le 3; $i++) {
+        $p = Start-Process -FilePath $IsoExe -WorkingDirectory $IsoDir -PassThru -ErrorAction Stop
+        Start-Sleep -Milliseconds ($AliveWaitMs + 500)
+        $qtChild = Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue
+        if ($p.HasExited -or -not $qtChild) {
+            $hex = if ($p.HasExited) { "0x{0:X8}" -f ($p.ExitCode -band 0xFFFFFFFFL) } else { "NO_QT_CHILD" }
+            Write-Fail "Isolated Zero-DLL Qt6 PAAnalyzer.exe launch #$i/3 FAILED ($hex)"
+        } else {
+            $isoOk++
+        }
+        if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+        Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 150
+    }
+    if ($isoOk -eq 3) {
+        Write-Pass "Isolated Zero-DLL Qt6 PAAnalyzer.exe: 3/3 launches in empty folder succeeded with zero external DLLs"
+    }
+} finally {
+    $env:PATH = $savedPath
+    Remove-Item -Recurse -Force $IsoDir -ErrorAction SilentlyContinue
 }
 
 # 5. Multi-Launch Stability Stress Test

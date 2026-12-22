@@ -8,6 +8,7 @@
 #include "pa_analyzer/dsp/BuiltInFFTEngine.hpp"
 #include "pa_analyzer/dsp/FFTAnalyzer.hpp"
 #include "pa_analyzer/dsp/FractionalOctave.hpp"
+#include "pa_analyzer/dsp/PaAlignmentTools.hpp"
 #include "pa_analyzer/dsp/PeakHold.hpp"
 #include "pa_analyzer/dsp/PinkNoiseGenerator.hpp"
 #include "pa_analyzer/dsp/SplMeter.hpp"
@@ -455,6 +456,110 @@ void testAgcDetector() {
     check(!det.isSuspected(), "AgcDetector reset clears latch");
 }
 
+void testPaAlignmentTools() {
+    using namespace pa::dsp;
+
+    // 1. Acoustic Delay (3 ms/m field rule + temperature speed-of-sound compensation)
+    const auto d18 = calculateAcousticDelay(18.0f, 20.0f);
+    check(std::abs(d18.practicalRule3Ms - 54.0f) < 0.01f,
+          "Aguinaldo Ramos 3 ms/m field rule: 18 m == 54.0 ms", std::to_string(d18.practicalRule3Ms));
+    check(d18.exactDelayMs > 51.5f && d18.exactDelayMs < 53.5f,
+          "Exact physical delay @ 18 m / 20 C ~= 52.45 ms", std::to_string(d18.exactDelayMs));
+    check(speedOfSoundMetersPerSec(32.0f) > speedOfSoundMetersPerSec(18.0f) + 5.0f,
+          "Speed of sound increases with occupied room temperature (32 C > 18 C)");
+
+    // 2. Sub vs Top physical offset target rule
+    const auto subFront = calculateSubTopAlignment(+1.5f, 90.0f, 20.0f);
+    check(subFront.target == DelayTargetChannel::Subwoofer && std::abs(subFront.practicalRule3Ms - 4.5f) < 0.01f,
+          "Sub 1.5 m in front of PA -> delays Subwoofer (~4.5 ms)");
+    const auto subBehind = calculateSubTopAlignment(-1.5f, 90.0f, 20.0f);
+    check(subBehind.target == DelayTargetChannel::MainPaTop,
+          "Sub 1.5 m behind PA -> delays Main PA (Top)");
+
+    // 3. Cardioid Subwoofer Array rules
+    const auto card = calculateCardioidSubArray(0.85f, 22.0f);
+    check(card.invertRearPolarity && !card.delayMainPa && card.rearSubDelayMs > 2.0f && card.rearSubDelayMs < 3.0f,
+          "Cardioid Sub calculator delays & inverts ONLY rear sub (never Main PA)");
+
+    // 4. Sub + Top Polarity 0 deg vs 180 deg comparator
+    constexpr std::size_t kBins = 2049;
+    constexpr double kBinW = 48000.0 / 4096.0;
+    std::vector<float> spec0(kBins, -36.0f);
+    std::vector<float> spec180(kBins, -36.0f);
+    for (std::size_t k = 1; k < kBins; ++k) {
+        const double f = static_cast<double>(k) * kBinW;
+        if (f >= 60.0 && f <= 130.0) {
+            spec0[k] = -42.0f;   // Cancelled in 0 deg
+            spec180[k] = -30.0f; // Constructive +12 dB sum in 180 deg!
+        }
+    }
+    const auto pol = compareSubPolarity(spec0.data(), spec180.data(), kBins, kBinW, 90.0f);
+    check(pol.valid && pol.recommendInverted && pol.gainDifferenceDb < -8.0f,
+          "Sub Polarity comparator recommends 180 deg when inverted sums stronger in crossover");
+
+    // 5. Crossover Hole & Wall/Corner Boundary Loading diagnostics
+    std::vector<float> holeSpec(kBins, -32.0f);
+    for (std::size_t k = 1; k < kBins; ++k) {
+        const double f = static_cast<double>(k) * kBinW;
+        if (f >= 72.0 && f <= 112.0) holeSpec[k] = -45.0f; // -13 dB dip at 90 Hz crossover
+    }
+    const auto diagHole = analyzeCrossoverAndBoundary(holeSpec.data(), kBins, kBinW, 90.0f);
+    check(diagHole.valid && diagHole.crossoverHoleDetected && !diagHole.boundaryLoadingSuspected,
+          "Crossover diagnostic detects >= 5 dB phase cancellation valley");
+
+    std::vector<float> wallSpec(kBins, -38.0f);
+    for (std::size_t k = 1; k < kBins; ++k) {
+        const double f = static_cast<double>(k) * kBinW;
+        if (f >= 40.0 && f <= 125.0) wallSpec[k] = -25.0f; // +13 dB corner/wall bass buildup
+    }
+    const auto diagWall = analyzeCrossoverAndBoundary(wallSpec.data(), kBins, kBinW, 90.0f);
+    check(diagWall.valid && diagWall.boundaryLoadingSuspected && diagWall.bassExcessDb >= 7.5f,
+          "Boundary diagnostic flags artificial wall/corner bass buildup");
+
+    // 6. Pre-Event Feedback Finder + ISO 1/3-Octave GEQ band mapping
+    check(std::abs(nearestIsoThirdOctaveCenter(628.0f) - 630.0f) < 0.1f
+          && std::abs(nearestIsoThirdOctaveCenter(3120.0f) - 3150.0f) < 0.1f,
+          "Feedback Finder maps frequencies to exact 31-band ISO 1/3-octave GEQ faders");
+
+    std::vector<float> flatSpec(kBins, -45.0f);
+    check(detectFeedbackPeaks(flatSpec.data(), kBins, kBinW).empty(),
+          "Feedback Finder produces 0 false positives on flat spectrum");
+
+    std::vector<float> ringSpec = flatSpec;
+    const auto bin630 = static_cast<std::size_t>(std::llround(630.0 / kBinW));
+    const auto bin3150 = static_cast<std::size_t>(std::llround(3150.0 / kBinW));
+    ringSpec[bin630] = -22.0f;
+    ringSpec[bin3150] = -26.0f;
+    const auto rings = detectFeedbackPeaks(ringSpec.data(), kBins, kBinW, 5, 6.5f, -80.0f);
+    check(rings.size() == 2
+          && std::abs(rings[0].nearestIsoThirdOctaveHz - 630.0f) < 0.1f
+          && std::abs(rings[1].nearestIsoThirdOctaveHz - 3150.0f) < 0.1f,
+          "Feedback Finder isolates narrow ringing peaks and identifies GEQ 630 Hz & 3.15 kHz");
+
+    // 7. Venue Coverage Uniformity (Frente / Centro / Fundo / Vazio / Lotado)
+    NamedCoverageTrace tFront{"FRENTE", kBinW, std::vector<float>(kBins, -26.0f)};
+    NamedCoverageTrace tBack{"FUNDO", kBinW, std::vector<float>(kBins, -35.5f)}; // 9.5 dB drop
+    NamedCoverageTrace tCenter{"CENTRO", kBinW, std::vector<float>(kBins, -26.0f)};
+    for (std::size_t k = 1; k < kBins; ++k) {
+        const double f = static_cast<double>(k) * kBinW;
+        if (f >= 500.0 && f <= 4000.0) tCenter.magnitudeDb[k] = -33.0f; // -7 dB center vocal hole
+    }
+    NamedCoverageTrace tEmpty{"VAZIO", kBinW, std::vector<float>(kBins, -28.0f)};
+    NamedCoverageTrace tFull{"LOTADO", kBinW, std::vector<float>(kBins, -28.0f)};
+    for (std::size_t k = 1; k < kBins; ++k) {
+        const double f = static_cast<double>(k) * kBinW;
+        if (f >= 1000.0 && f <= 8000.0) tFull.magnitudeDb[k] = -32.0f; // -4 dB HF crowd absorption
+    }
+
+    const auto cov = analyzeCoverageUniformity({tFront, tBack, tCenter, tEmpty, tFull});
+    check(cov.hasFrontBack && cov.recommendDelayTowers && cov.frontToBackDropDb > 9.0f,
+          "Coverage Analyzer flags > 6 dB Front-to-Back drop and recommends delay towers");
+    check(cov.hasCenterCheck && cov.centerHoleDetected && cov.centerHoleDepthDb >= 4.5f,
+          "Coverage Analyzer detects Central Hole in 500 Hz - 4 kHz vocal intelligibility band");
+    check(cov.hasOccupancyComparison && cov.highMidLossOccupiedDb > 3.5f,
+          "Coverage Analyzer quantifies Empty-vs-Occupied high-frequency absorption");
+}
+
 void testDeviceEnumeration() {
     pa::audio::AudioDeviceManager mgr;
     const auto inputs = mgr.inputDevices();
@@ -564,6 +669,7 @@ int main() {
     testTransferFunctionAndDelayFinder();
     testSplAndLeqMeter();
     testAgcDetector();
+    testPaAlignmentTools();
     testPeakHold();
     testPinkNoiseSlopeAndWaveforms();
     testWeightingCurves();

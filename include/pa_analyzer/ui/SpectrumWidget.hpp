@@ -4,6 +4,7 @@
 #include "pa_analyzer/core/TraceManager.hpp"
 #include "pa_analyzer/dsp/FFTAnalyzer.hpp"
 #include "pa_analyzer/dsp/FractionalOctave.hpp"
+#include "pa_analyzer/dsp/PaAlignmentTools.hpp"
 #include "pa_analyzer/dsp/TransferFunctionAnalyzer.hpp"
 
 #include <QPixmap>
@@ -39,6 +40,7 @@ public:
     void setDefaultRange(float minFreqHz, float maxFreqHz, float minDb, float maxDb);
     void setShowPeakHold(bool show);
     void setPausedOverlay(bool paused);
+    void setFeedbackPeaksOverlay(bool enabled, const std::vector<dsp::FeedbackPeak>& peaks);
 
     [[nodiscard]] double currentMinFreq() const noexcept { return viewMinFreq_; }
     [[nodiscard]] double currentMaxFreq() const noexcept { return viewMaxFreq_; }
@@ -101,6 +103,8 @@ private:
     bool hasTfFrame_{false};
     bool showPeakHold_{true};
     bool pausedOverlay_{false};
+    bool feedbackOverlayEnabled_{false};
+    std::vector<dsp::FeedbackPeak> feedbackPeaks_;
 
     // Default & current view bounds (stored in dBFS; SPL offset applied at display boundary)
     double defaultMinFreq_{20.0};
