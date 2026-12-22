@@ -26,6 +26,9 @@ Copy-Item -Force "PAAnalyzer.exe" "$portDir\PAAnalyzer.exe"
 if (Test-Path $crtDir) {
     Copy-Item -Force "$crtDir\*.dll" "$portDir\"
 }
+foreach ($extra in @("dxcompiler.dll", "dxil.dll", "d3dcompiler_47.dll")) {
+    if (Test-Path $extra) { Copy-Item -Force $extra "$portDir\$extra" }
+}
 & $windeployqt --release --no-translations --no-compiler-runtime "$portDir\PAAnalyzer.exe" | Out-Null
 
 Write-Host "=== [4/5] Building Native Zero-DLL Single-File Edition (PAAnalyzer_Native.exe) ==="
