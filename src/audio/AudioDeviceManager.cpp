@@ -245,6 +245,21 @@ std::vector<AudioDeviceInfo> AudioDeviceManager::enumerateDevices(DeviceDirectio
                 info.name = wideToUtf8(varName.pwszVal);
             }
             PropVariantClear(&varName);
+
+            // Diagnostic check: PKEY_AudioEndpoint_Disable_SysFx
+            // {1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E}, pid 5
+            if (direction == DeviceDirection::Input) {
+                static const PROPERTYKEY kDisableSysFx = {
+                    {0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 5
+                };
+                PROPVARIANT varFx;
+                PropVariantInit(&varFx);
+                if (SUCCEEDED(props->GetValue(kDisableSysFx, &varFx))
+                    && (varFx.vt == VT_UI4 || varFx.vt == VT_I4)) {
+                    info.sysFxDisabled = (varFx.ulVal != 0);
+                }
+                PropVariantClear(&varFx);
+            }
         }
         if (info.name.empty()) {
             info.name = info.id;

@@ -4,6 +4,7 @@
 #include "pa_analyzer/core/TraceManager.hpp"
 #include "pa_analyzer/core/TripleBuffer.hpp"
 #include "pa_analyzer/core/Version.hpp"
+#include "pa_analyzer/dsp/AgcDetector.hpp"
 #include "pa_analyzer/dsp/BuiltInFFTEngine.hpp"
 #include "pa_analyzer/dsp/FFTAnalyzer.hpp"
 #include "pa_analyzer/dsp/FractionalOctave.hpp"
@@ -433,6 +434,27 @@ void testWeightingCurves() {
     check(std::abs(c1k) < 0.05f, "C-weighting @ 1 kHz ~= 0 dB", std::to_string(c1k));
 }
 
+void testAgcDetector() {
+    pa::dsp::AgcDetector det;
+    // Feed 1.2s steady -24 dBFS Pink Noise -> must NOT trigger
+    for (int i = 0; i < 60; ++i) {
+        det.update(-24.0f, 0.02f);
+    }
+    check(!det.isSuspected(), "AgcDetector ignores steady -24 dBFS signal");
+
+    // Feed 1.5s gradual noise-suppression clamping (-24 -> -38 dBFS) -> MUST trigger
+    for (int i = 0; i < 75; ++i) {
+        const float db = -24.0f - (14.0f * static_cast<float>(i) / 74.0f);
+        det.update(db, 0.02f);
+    }
+    check(det.isSuspected() && det.detectedDropDb() >= 6.0f,
+          "AgcDetector flags >= 6 dB voice noise-suppression/AGC drop",
+          "drop=" + std::to_string(det.detectedDropDb()) + " dB");
+
+    det.reset();
+    check(!det.isSuspected(), "AgcDetector reset clears latch");
+}
+
 void testDeviceEnumeration() {
     pa::audio::AudioDeviceManager mgr;
     const auto inputs = mgr.inputDevices();
@@ -537,6 +559,7 @@ int main() {
     testTracesAndSpatialAverage();
     testTransferFunctionAndDelayFinder();
     testSplAndLeqMeter();
+    testAgcDetector();
     testPeakHold();
     testPinkNoiseSlopeAndWaveforms();
     testWeightingCurves();

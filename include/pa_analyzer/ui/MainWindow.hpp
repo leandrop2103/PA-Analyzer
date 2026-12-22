@@ -3,6 +3,7 @@
 #include "pa_analyzer/core/AudioEngine.hpp"
 #include "pa_analyzer/core/Configuration.hpp"
 #include "pa_analyzer/core/TraceManager.hpp"
+#include "pa_analyzer/dsp/AgcDetector.hpp"
 #include "pa_analyzer/dsp/FFTAnalyzer.hpp"
 #include "pa_analyzer/dsp/TransferFunctionAnalyzer.hpp"
 
@@ -62,6 +63,7 @@ private slots:
     void onClearPeakHold();
     void onResetGraph();
     void onOpenSettings();
+    void onOpenRawAudioDialog();
     void onOpenAbout();
     void onInputDeviceChanged(int index);
     void onOutputDeviceChanged(int index);
@@ -79,8 +81,12 @@ private:
     core::AppConfiguration config_;
     core::AudioEngine engine_;
     core::TraceManager traceManager_;
+    dsp::AgcDetector agcDetector_;
     dsp::SpectrumFrame lastFrame_{};
     dsp::TransferFunctionFrame lastTfFrame_{};
+    bool lastRawModeAccepted_{false};
+    bool lastSysFxDisabled_{false};
+    std::string lastCaptureModeLabel_;
     bool hasSpectrumFrame_{false};
     bool hasTfFrame_{false};
     bool paused_{false};
@@ -96,6 +102,7 @@ private:
     QSlider* slPinkVol_{nullptr};
     QLabel* lblPinkVol_{nullptr};
     QPushButton* btnRefreshDevs_{nullptr};
+    QPushButton* btnRawAudio_{nullptr};
     QPushButton* btnSettings_{nullptr};
     QPushButton* btnAbout_{nullptr};
     GitHubUpdater* updater_{nullptr};

@@ -10,6 +10,7 @@
 
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QDialog>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFrame>
@@ -19,6 +20,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMetaObject>
+#include <QProcess>
 #include <QPushButton>
 #include <QSlider>
 #include <QStatusBar>
@@ -203,10 +205,13 @@ void MainWindow::buildUi() {
 
     topLayout->addStretch(1);
 
+    btnRawAudio_ = new QPushButton(QStringLiteral("Áudio Cru"), topPanel);
+    btnRawAudio_->setToolTip(QStringLiteral("Diagnóstico RAW/APOs, forçar WASAPI Exclusive, detector de AGC e abrir Som do Windows"));
     btnSettings_ = new QPushButton(QStringLiteral("Configurações"), topPanel);
     btnAbout_ = new QPushButton(QStringLiteral("Sobre"), topPanel);
     btnAbout_->setToolTip(QStringLiteral("Informações do PA Analyzer, autor, versão v%1 e atualização automática via GitHub")
                               .arg(QString::fromUtf8(core::kAppVersion)));
+    topLayout->addWidget(btnRawAudio_);
     topLayout->addWidget(btnSettings_);
     topLayout->addWidget(btnAbout_);
 
@@ -443,6 +448,7 @@ void MainWindow::buildUi() {
     connect(btnZoomOut_, &QPushButton::clicked, spectrumWidget_, &SpectrumWidget::zoomOut);
     connect(btnFitView_, &QPushButton::clicked, spectrumWidget_, &SpectrumWidget::fitToSignal);
     connect(btnRefreshDevs_, &QPushButton::clicked, this, &MainWindow::refreshDeviceLists);
+    connect(btnRawAudio_, &QPushButton::clicked, this, &MainWindow::onOpenRawAudioDialog);
     connect(btnSettings_, &QPushButton::clicked, this, &MainWindow::onOpenSettings);
     connect(btnAbout_, &QPushButton::clicked, this, &MainWindow::onOpenAbout);
     connect(cbInputDevice_, qOverload<int>(&QComboBox::currentIndexChanged), this, &MainWindow::onInputDeviceChanged);
@@ -477,6 +483,7 @@ void MainWindow::refreshDeviceLists() {
         if (dev.isDefault) label += QStringLiteral(" (Padrão)");
         cbInputDevice_->addItem(label, QString::fromStdString(dev.id));
         cbInputDevice_->setItemData(i, dev.likelyIntegratedMic, Qt::UserRole + 1);
+        cbInputDevice_->setItemData(i, dev.sysFxDisabled, Qt::UserRole + 2);
         if ((!config_.inputDeviceId.empty() && dev.id == config_.inputDeviceId)
             || (config_.inputDeviceId.empty() && dev.isDefault)) {
             selectedIn = i;
@@ -510,8 +517,24 @@ void MainWindow::refreshDeviceLists() {
 }
 
 void MainWindow::updateIntegratedMicWarning() {
+    lastSysFxDisabled_ = cbInputDevice_->currentData(Qt::UserRole + 2).toBool();
     const bool likelyInternal = cbInputDevice_->currentData(Qt::UserRole + 1).toBool();
-    lblMicWarning_->setVisible(likelyInternal && cbInputDevice_->count() > 0);
+    if (agcDetector_.isSuspected()) {
+        lblMicWarning_->setText(
+            QStringLiteral("⚠ POSSÍVEL COMPRESSÃO/AGC DETECTADA: o nível caiu ~%1 dB em poucos segundos de sinal contínuo. "
+                           "Clique em \"Áudio Cru\" para forçar WASAPI Exclusive ou desativar Aprimoramentos de Áudio do Windows.")
+                .arg(agcDetector_.detectedDropDb(), 0, 'f', 1));
+        lblMicWarning_->setVisible(true);
+        return;
+    }
+    if (likelyInternal && cbInputDevice_->count() > 0) {
+        lblMicWarning_->setText(
+            QStringLiteral("⚠ Microfone integrado/webcam detectado: pode conter DSP/supressão de ruído interna. "
+                           "Use \"Áudio Cru\" (Exclusive/RAW) ou interface USB de medição para alinhamento profissional."));
+        lblMicWarning_->setVisible(true);
+        return;
+    }
+    lblMicWarning_->setVisible(false);
 }
 
 void MainWindow::onInputDeviceChanged(int) {
@@ -533,6 +556,7 @@ void MainWindow::onOutputDeviceChanged(int) {
 
 void MainWindow::onStartCapture() {
     config_.inputDeviceId = cbInputDevice_->currentData().toString().toStdString();
+    agcDetector_.reset();
     paused_ = false;
     btnPause_->setText(QStringLiteral("Pausar Análise"));
     btnPause_->setProperty("paused", false);
@@ -818,6 +842,83 @@ void MainWindow::onOpenAbout() {
     dlg.exec();
 }
 
+void MainWindow::onOpenRawAudioDialog() {
+    QDialog dlg(this);
+    dlg.setWindowTitle(QStringLiteral("Modo Áudio Cru & Diagnóstico de APOs — PA Analyzer"));
+    dlg.setMinimumWidth(540);
+    auto* root = new QVBoxLayout(&dlg);
+    root->setSpacing(10);
+
+    auto* statusFrame = new QFrame(&dlg);
+    statusFrame->setObjectName(QStringLiteral("panelFrame"));
+    auto* sf = new QVBoxLayout(statusFrame);
+
+    const bool isExclusive = (engine_.isCapturing() && engine_.activeWasapiMode() == audio::WasapiMode::Exclusive);
+    const bool isRaw = (engine_.isCapturing() && engine_.activeWasapiMode() == audio::WasapiMode::SharedRaw);
+
+    const QString modeLine = !engine_.isCapturing()
+        ? QStringLiteral("<b>Modo WASAPI atual:</b> Captura parada (configurado: %1)")
+              .arg(config_.wasapiMode == audio::WasapiMode::Exclusive ? QStringLiteral("Exclusive")
+                   : (config_.wasapiMode == audio::WasapiMode::SharedRaw ? QStringLiteral("Shared [RAW]") : QStringLiteral("Shared")))
+        : (isExclusive
+               ? QStringLiteral("<b>Modo WASAPI ativo:</b> <span style='color:#00E676;'>✔ EXCLUSIVE (CRU — 0 APOs, 0 Mixer)</span>")
+               : (isRaw
+                      ? QStringLiteral("<b>Modo WASAPI ativo:</b> <span style='color:#00E676;'>✔ SHARED [RAW] (solicitou desativar APOs)</span>")
+                      : QStringLiteral("<b>Modo WASAPI ativo:</b> <span style='color:#FFB300;'>⚠ SHARED (driver recusou RAW — APOs podem atuar)</span>")));
+
+    const QString sysFxLine = lastSysFxDisabled_
+        ? QStringLiteral("<b>Aprimoramentos Windows (SysFx):</b> <span style='color:#00E676;'>✔ DESATIVADOS no dispositivo</span>")
+        : QStringLiteral("<b>Aprimoramentos Windows (SysFx):</b> <span style='color:#FFB300;'>⚠ PODEM ESTAR ATIVOS (recomendado desativar)</span>");
+
+    const QString agcLine = agcDetector_.isSuspected()
+        ? QStringLiteral("<b>Detector AGC / Supressão de Ruído:</b> <span style='color:#FF6B81;'>⚠ QUEDA SUSPEITA de ~%1 dB detectada!</span>")
+              .arg(agcDetector_.detectedDropDb(), 0, 'f', 1)
+        : QStringLiteral("<b>Detector AGC / Supressão de Ruído:</b> <span style='color:#00E676;'>✔ Nenhuma atenuação suspeita detectada</span>");
+
+    auto* lblDiag = new QLabel(modeLine + QStringLiteral("<br>") + sysFxLine + QStringLiteral("<br>") + agcLine, statusFrame);
+    lblDiag->setWordWrap(true);
+    lblDiag->setTextFormat(Qt::RichText);
+    sf->addWidget(lblDiag);
+    root->addWidget(statusFrame);
+
+    auto* info = new QLabel(
+        QStringLiteral("<b>Limitação de Hardware:</b> Se uma webcam ou headset USB comprime/filtra o som "
+                       "<i>dentro do próprio chip</i> antes de enviar via USB, nenhum software ou driver do Windows "
+                       "consegue recuperar o áudio antes disso. Para medições profissionais de PA, use uma "
+                       "<b>interface USB class-compliant</b> ou microfone de medição (ex.: UMIK-1)."),
+        &dlg);
+    info->setWordWrap(true);
+    info->setStyleSheet(QStringLiteral("color: #B6C2D9; font-size: 8.8pt;"));
+    root->addWidget(info);
+
+    auto* btnRow = new QHBoxLayout();
+    auto* btnForceEx = new QPushButton(QStringLiteral("Forçar Modo Cru (Exclusive)"), &dlg);
+    btnForceEx->setObjectName(QStringLiteral("btnStart"));
+    auto* btnOpenSound = new QPushButton(QStringLiteral("Abrir Som do Windows (Gravação)"), &dlg);
+    auto* btnClose = new QPushButton(QStringLiteral("Fechar"), &dlg);
+    btnRow->addWidget(btnForceEx);
+    btnRow->addWidget(btnOpenSound);
+    btnRow->addStretch(1);
+    btnRow->addWidget(btnClose);
+    root->addLayout(btnRow);
+
+    connect(btnForceEx, &QPushButton::clicked, &dlg, [this, &dlg]() {
+        config_.wasapiMode = audio::WasapiMode::Exclusive;
+        core::saveConfiguration(config_);
+        agcDetector_.reset();
+        if (engine_.isCapturing()) {
+            engine_.startCapture(config_);
+        }
+        dlg.accept();
+    });
+    connect(btnOpenSound, &QPushButton::clicked, &dlg, []() {
+        QProcess::startDetached(QStringLiteral("rundll32.exe"),
+                                {QStringLiteral("shell32.dll,Control_RunDLL"), QStringLiteral("mmsys.cpl,,1")});
+    });
+    connect(btnClose, &QPushButton::clicked, &dlg, &QDialog::accept);
+    dlg.exec();
+}
+
 void MainWindow::onOpenSettings() {
     const auto rates = engine_.deviceManager().probeSupportedSampleRates(
         config_.inputDeviceId, audio::DeviceDirection::Input);
@@ -858,13 +959,19 @@ void MainWindow::onOpenSettings() {
 }
 
 void MainWindow::updateCaptureStatusUi(const audio::CaptureStatus& status) {
+    lastRawModeAccepted_ = status.rawModeAccepted;
+    lastCaptureModeLabel_ = status.message;
     switch (status.state) {
     case audio::CaptureState::Running:
         lblCaptureBadge_->setText(QStringLiteral("● %1 | %2 Hz | %3 ch")
             .arg(QString::fromStdString(status.message))
             .arg(status.activeSampleRate)
             .arg(status.activeChannels));
-        lblCaptureBadge_->setStyleSheet(QStringLiteral("color: #00E676; border-color: #145C38; background: #0E2318;"));
+        if (status.rawModeAccepted) {
+            lblCaptureBadge_->setStyleSheet(QStringLiteral("color: #00E676; border-color: #145C38; background: #0E2318;"));
+        } else {
+            lblCaptureBadge_->setStyleSheet(QStringLiteral("color: #FFB300; border-color: #6B500F; background: #261E09;"));
+        }
         break;
     case audio::CaptureState::DeviceLost:
     case audio::CaptureState::Reconnecting:
@@ -910,13 +1017,21 @@ void MainWindow::onCursorMoved(const QString& readout, bool) {
 }
 
 void MainWindow::onUiTick() {
-    // 1. Live raw input meters, clipping latch, and SPL/Leq Traffic-Light HUD
+    // 1. Live raw input meters, clipping latch, AGC detector, and SPL/Leq HUD
     const auto& meters = engine_.inputMeters();
     const float peakDb = meters.peakDbfs.load(std::memory_order_relaxed);
     const float rmsDb = meters.rmsDbfs.load(std::memory_order_relaxed);
     const bool clip = meters.clipping.load(std::memory_order_relaxed);
     levelMeter_->setLevels(peakDb, rmsDb, clip);
     splHud_->updateSnapshot(engine_.splSnapshot());
+
+    if (engine_.isCapturing()) {
+        const bool wasAgc = agcDetector_.isSuspected();
+        const bool nowAgc = agcDetector_.update(rmsDb, 0.016f);
+        if (wasAgc != nowAgc) {
+            updateIntegratedMicWarning();
+        }
+    }
 
     if (lblClipBadge_->property("clipping").toBool() != clip) {
         lblClipBadge_->setProperty("clipping", clip);

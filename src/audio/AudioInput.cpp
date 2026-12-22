@@ -126,6 +126,7 @@ void AudioInput::reportStatus(CaptureState state, WasapiMode mode, std::uint32_t
         st.activeMode = mode;
         st.activeSampleRate = rate;
         st.activeChannels = channels;
+        st.rawModeAccepted = (mode == WasapiMode::Exclusive || mode == WasapiMode::SharedRaw);
         st.message = msg;
         statusCallback_(st);
     }
@@ -339,8 +340,8 @@ void AudioInput::captureThreadMain(AudioInputConfig config) {
         }
 
         const char* modeLabel = (actualMode == WasapiMode::Exclusive)
-                                    ? "WASAPI Exclusive"
-                                    : (actualMode == WasapiMode::SharedRaw ? "WASAPI Shared [RAW]" : "WASAPI Shared");
+                                    ? "WASAPI Exclusive (CRU — 0 APOs)"
+                                    : (actualMode == WasapiMode::SharedRaw ? "WASAPI Shared [RAW]" : "WASAPI Shared (APOs ativos?)");
         reportStatus(CaptureState::Running, actualMode, sampleRate, channels, modeLabel);
 
         bool deviceLost = false;

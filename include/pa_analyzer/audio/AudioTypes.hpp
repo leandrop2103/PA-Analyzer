@@ -57,6 +57,7 @@ struct AudioDeviceInfo {
     bool isDefault{false};
     bool isActive{true};
     bool likelyIntegratedMic{false};     ///< Heuristic warning for notebook internal mics
+    bool sysFxDisabled{false};           ///< True if PKEY_AudioEndpoint_Disable_SysFx == 1
     std::uint32_t defaultSampleRate{48000};
     std::uint32_t maxChannels{2};
     std::vector<std::uint32_t> supportedSampleRates;
@@ -83,6 +84,8 @@ struct CaptureStatus {
     std::uint32_t activeSampleRate{48000};
     std::uint32_t activeChannels{1};
     WasapiMode activeMode{WasapiMode::SharedRaw};
+    bool rawModeAccepted{false};         ///< True when WASAPI accepted RAW or Exclusive mode
+    bool sysFxDisabled{false};           ///< True when endpoint Audio Enhancements are disabled
     std::string message;
 };
 
