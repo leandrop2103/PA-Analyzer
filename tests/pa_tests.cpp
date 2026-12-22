@@ -476,6 +476,7 @@ void testVersioningRules() {
 }
 
 void testHotSwapUpdater() {
+#ifdef _WIN32
     namespace fs = std::filesystem;
     const fs::path tmpDir = fs::temp_directory_path() / "pa_hotswap_test";
     std::error_code ec;
@@ -538,6 +539,9 @@ void testHotSwapUpdater() {
           "HotSwap cleanupStaleFiles removes .old and .new");
 
     fs::remove_all(tmpDir, ec);
+#else
+    check(true, "HotSwapUpdater Windows-only checks skipped on Linux (use .deb)");
+#endif
 }
 
 } // namespace

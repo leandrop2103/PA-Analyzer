@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PA Analyzer Pro
+GenericName=Audio Spectrum & PA Alignment Analyzer
+Comment=Analisador FFT em tempo real, RTA 1/3 oitava, Espectrograma, Transfer Function e SPL/Leq
+Exec=/usr/bin/pa-analyzer
+Icon=pa-analyzer
+Terminal=false
+Categories=AudioVideo;Audio;Engineering;
+Keywords=audio;fft;rta;smaart;pa;spectrum;acoustics;
+StartupWMClass=PAAnalyzer

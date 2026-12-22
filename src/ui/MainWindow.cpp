@@ -912,8 +912,14 @@ void MainWindow::onOpenRawAudioDialog() {
         dlg.accept();
     });
     connect(btnOpenSound, &QPushButton::clicked, &dlg, []() {
+#ifdef _WIN32
         QProcess::startDetached(QStringLiteral("rundll32.exe"),
                                 {QStringLiteral("shell32.dll,Control_RunDLL"), QStringLiteral("mmsys.cpl,,1")});
+#else
+        if (!QProcess::startDetached(QStringLiteral("pavucontrol"), {})) {
+            QProcess::startDetached(QStringLiteral("gnome-control-center"), {QStringLiteral("sound")});
+        }
+#endif
     });
     connect(btnClose, &QPushButton::clicked, &dlg, &QDialog::accept);
     dlg.exec();
