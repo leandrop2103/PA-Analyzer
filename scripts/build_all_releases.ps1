@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot\..
 
 $vcvars = "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
@@ -36,12 +36,16 @@ if (-not (Test-Path "build_native")) { New-Item -ItemType Directory -Path "build
 cmd /c 'call "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul && rc /nologo /fo build_native\app.res resources\app.rc && cl /nologo /std:c++20 /O2 /MT /utf-8 /EHsc /W3 /Iinclude /Fe:"PAAnalyzer_Native.exe" /Fo:"build_native/" src\native\main_native.cpp src\core\HotSwapUpdater.cpp src\dsp\BuiltInFFTEngine.cpp src\dsp\WindowFunctions.cpp src\dsp\PeakHold.cpp src\dsp\PinkNoiseGenerator.cpp src\dsp\FFTAnalyzer.cpp src\dsp\filters\WeightingCurves.cpp src\audio\AudioDeviceManager.cpp src\audio\AudioInput.cpp src\audio\AudioOutput.cpp build_native\app.res /link /STACK:4194304 /SUBSYSTEM:WINDOWS ole32.lib uuid.lib avrt.lib winmm.lib d2d1.lib dwrite.lib dwmapi.lib comctl32.lib winhttp.lib bcrypt.lib shell32.lib user32.lib gdi32.lib /MANIFEST:EMBED /MANIFESTUAC:NO /MANIFESTINPUT:"resources\app.manifest"'
 if ($LASTEXITCODE -ne 0) { throw "Native Zero-DLL build failed" }
 
-Write-Host "=== [5/5] Building Windows Installer (PAAnalyzer_Setup.exe) ==="
+Write-Host "=== [5/6] Building Windows Installer (PAAnalyzer_Setup.exe) ==="
 if (Test-Path $iscc) {
     & $iscc /Q "installer\PAAnalyzer.iss"
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed" }
 }
 
-Write-Host "=== ALL 4 DELIVERABLES UPDATED SUCCESSFULLY ==="
+Write-Host "=== [6/6] Running Automated Build & Launch Verification Agent ==="
+powershell -ExecutionPolicy Bypass -File "$PSScriptRoot\verify_launch_agent.ps1"
+if ($LASTEXITCODE -ne 0) { throw "Launch Verification Agent FAILED — build NOT cleared for release!" }
+
+Write-Host "=== ALL 4 DELIVERABLES UPDATED & VERIFIED SUCCESSFULLY ==="
 Get-Item "PAAnalyzer.exe", "PAAnalyzer_Qt_Portatil\PAAnalyzer.exe", "PAAnalyzer_Native.exe", "PAAnalyzer_Setup.exe" |
     Select-Object FullName, @{N='SizeMB';E={[math]::Round($_.Length/1MB,2)}}, LastWriteTime | Format-Table -AutoSize
