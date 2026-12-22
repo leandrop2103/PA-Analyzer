@@ -1,21 +1,16 @@
 #include "pa_analyzer/ui/AboutUpdateDialog.hpp"
 
+#include "pa_analyzer/core/HotSwapUpdater.hpp"
 #include "pa_analyzer/core/Version.hpp"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QDesktopServices>
 #include <QDir>
-#include <QFile>
 #include <QFrame>
 #include <QHBoxLayout>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QLabel>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
+#include <QMetaObject>
 #include <QPixmap>
 #include <QProcess>
 #include <QProgressBar>
@@ -25,11 +20,12 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include <thread>
+
 namespace pa::ui {
 
 GitHubUpdater::GitHubUpdater(QObject* parent)
-    : QObject(parent)
-    , nam_(new QNetworkAccessManager(this)) {}
+    : QObject(parent) {}
 
 bool GitHubUpdater::autoCheckEnabled() {
     QSettings s("PAAnalyzer", "PAAnalyzer");
@@ -42,135 +38,143 @@ void GitHubUpdater::setAutoCheckEnabled(bool enabled) {
 }
 
 void GitHubUpdater::checkLatestRelease() {
-    QNetworkRequest req{QUrl(QString::fromUtf8(core::kGithubLatestApiUrl))};
-    req.setHeader(QNetworkRequest::UserAgentHeader,
-                  QStringLiteral("PA-Analyzer/%1").arg(QString::fromUtf8(core::kAppVersion)));
-    req.setRawHeader("Accept", "application/vnd.github+json");
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-
-    QNetworkReply* reply = nam_->get(req);
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-        reply->deleteLater();
+    std::thread([this]() {
+        const core::HotSwapReleaseInfo raw = core::HotSwapUpdater::checkLatestRelease(/*preferNative=*/false);
         ReleaseInfo info;
+        info.valid = raw.valid;
+        info.isNewer = raw.isNewer;
+        info.isInstallerFallback = raw.isInstallerFallback;
+        info.tagName = QString::fromStdString(raw.tagName);
+        info.htmlUrl = QString::fromStdString(raw.htmlUrl);
+        info.assetName = QString::fromStdString(raw.assetName);
+        info.assetUrl = QString::fromStdString(raw.assetUrl);
+        info.expectedSha256 = QString::fromStdString(raw.expectedSha256);
+        info.releaseNotes = QString::fromStdString(raw.releaseNotes);
+        info.errorMessage = QString::fromStdString(raw.errorMessage);
 
-        if (reply->error() != QNetworkReply::NoError) {
-            info.valid = false;
-            info.errorMessage = reply->errorString();
+        QMetaObject::invokeMethod(this, [this, info]() {
             emit releaseChecked(info);
-            return;
-        }
-
-        const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
-        if (!doc.isObject()) {
-            info.valid = false;
-            info.errorMessage = QStringLiteral("Resposta JSON inválida do GitHub.");
-            emit releaseChecked(info);
-            return;
-        }
-
-        const QJsonObject obj = doc.object();
-        info.tagName = obj.value(QStringLiteral("tag_name")).toString();
-        info.htmlUrl = obj.value(QStringLiteral("html_url")).toString();
-        info.releaseNotes = obj.value(QStringLiteral("body")).toString();
-        if (info.tagName.isEmpty()) {
-            info.valid = false;
-            info.errorMessage = QStringLiteral("Nenhuma release encontrada no repositório.");
-            emit releaseChecked(info);
-            return;
-        }
-
-        info.valid = true;
-        info.isNewer = core::isRemoteVersionNewer(info.tagName.toStdString(), core::kAppVersion);
-
-        // Prefer PAAnalyzer_Setup.exe asset for seamless 1-click auto-update
-        const QJsonArray assets = obj.value(QStringLiteral("assets")).toArray();
-        for (const auto& item : assets) {
-            const QJsonObject a = item.toObject();
-            const QString name = a.value(QStringLiteral("name")).toString();
-            const QString url = a.value(QStringLiteral("browser_download_url")).toString();
-            if (name.contains(QStringLiteral("Setup"), Qt::CaseInsensitive) && name.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive)) {
-                info.setupAssetName = name;
-                info.setupAssetUrl = url;
-                break;
-            }
-            if (info.setupAssetUrl.isEmpty() && name.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive)) {
-                info.setupAssetName = name;
-                info.setupAssetUrl = url;
-            }
-        }
-
-        emit releaseChecked(info);
-    });
+        }, Qt::QueuedConnection);
+    }).detach();
 }
 
-void GitHubUpdater::downloadAndRunInstaller(const QString& assetUrl, const QString& fileName) {
-    if (assetUrl.isEmpty()) {
-        emit downloadFinished(false, QStringLiteral("URL do instalador vazia."));
+void GitHubUpdater::performHotSwap(const ReleaseInfo& info, bool wasCapturing) {
+    if (info.assetUrl.isEmpty()) {
+        emit updateFinished(false, QStringLiteral("URL do executável de atualização vazia."));
         return;
     }
 
-    const QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    const QString outPath = QDir(tempDir).filePath(fileName.isEmpty() ? QStringLiteral("PAAnalyzer_Update_Setup.exe") : fileName);
-
-    QFile::remove(outPath);
-    auto* outFile = new QFile(outPath, this);
-    if (!outFile->open(QIODevice::WriteOnly)) {
-        delete outFile;
-        emit downloadFinished(false, QStringLiteral("Não foi possível criar arquivo temporário em %1").arg(outPath));
-        return;
+    // Persist active capture state so the new process resumes seamlessly after hot-swap
+    {
+        QSettings s("PAAnalyzer", "PAAnalyzer");
+        s.setValue("hotswap/resumeCapture", wasCapturing);
+        s.setValue("hotswap/previousVersion", QString::fromUtf8(core::kAppVersion));
     }
 
-    QNetworkRequest req{QUrl(assetUrl)};
-    req.setHeader(QNetworkRequest::UserAgentHeader,
-                  QStringLiteral("PA-Analyzer/%1").arg(QString::fromUtf8(core::kAppVersion)));
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    std::thread([this, info]() {
+        if (info.isInstallerFallback) {
+            // Fallback for older releases containing only Setup.exe
+            const QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+            const std::wstring targetPath = QDir(tempDir).filePath(info.assetName).toStdWString();
+            // downloadAndStage appends ".new"
+            QMetaObject::invokeMethod(this, [this, name = info.assetName]() {
+                emit statusChanged(QStringLiteral("Baixando instalador %1...").arg(name));
+            }, Qt::QueuedConnection);
 
-    QNetworkReply* reply = nam_->get(req);
-    connect(reply, &QNetworkReply::downloadProgress, this, &GitHubUpdater::downloadProgress);
-    connect(reply, &QNetworkReply::readyRead, this, [reply, outFile]() {
-        outFile->write(reply->readAll());
-    });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, outFile, outPath]() {
-        outFile->write(reply->readAll());
-        outFile->flush();
-        outFile->close();
-        outFile->deleteLater();
-        reply->deleteLater();
+            const auto dl = core::HotSwapUpdater::downloadAndStage(
+                info.assetUrl.toStdString(),
+                info.expectedSha256.toStdString(),
+                targetPath,
+                [this](std::uint64_t rx, std::uint64_t tot) {
+                    QMetaObject::invokeMethod(this, [this, rx, tot]() {
+                        emit downloadProgress(static_cast<qint64>(rx), static_cast<qint64>(tot));
+                    }, Qt::QueuedConnection);
+                });
 
-        if (reply->error() != QNetworkReply::NoError) {
-            emit downloadFinished(false, QStringLiteral("Falha no download: %1").arg(reply->errorString()));
+            if (!dl.ok) {
+                QMetaObject::invokeMethod(this, [this, err = QString::fromStdString(dl.errorMessage)]() {
+                    emit updateFinished(false, err);
+                }, Qt::QueuedConnection);
+                return;
+            }
+
+            const QString installerPath = QString::fromStdString(dl.stagedPath);
+            const QString finalInstaller = installerPath.endsWith(QStringLiteral(".new"))
+                ? installerPath.left(installerPath.size() - 4)
+                : installerPath;
+            QFile::remove(finalInstaller);
+            QFile::rename(installerPath, finalInstaller);
+
+            const bool launched = QProcess::startDetached(finalInstaller, {QStringLiteral("/SILENT")})
+                               || QProcess::startDetached(finalInstaller, {});
+            QMetaObject::invokeMethod(this, [this, launched]() {
+                if (launched) {
+                    emit updateFinished(true, QStringLiteral("Instalador iniciado! Reiniciando..."));
+                    QApplication::quit();
+                } else {
+                    emit updateFinished(false, QStringLiteral("Falha ao iniciar o instalador baixado."));
+                }
+            }, Qt::QueuedConnection);
             return;
         }
 
-        // Launch the downloaded installer and exit current app so files can be updated cleanly
-        const bool started = QProcess::startDetached(outPath, {QStringLiteral("/SILENT"), QStringLiteral("/RESTARTAPPLICATIONS")});
-        if (!started) {
-            const bool normalStart = QProcess::startDetached(outPath, {});
-            if (!normalStart) {
-                emit downloadFinished(false, QStringLiteral("Instalador baixado em %1, mas não pôde ser iniciado automaticamente.").arg(outPath));
-                return;
-            }
+        // True in-place NTFS Hot-Swap!
+        const std::wstring exePath = core::HotSwapUpdater::currentExecutablePath();
+
+        QMetaObject::invokeMethod(this, [this, tag = info.tagName]() {
+            emit statusChanged(QStringLiteral("Baixando %1 em modo Hot-Swap e validando SHA-256...").arg(tag));
+        }, Qt::QueuedConnection);
+
+        const auto dl = core::HotSwapUpdater::downloadAndStage(
+            info.assetUrl.toStdString(),
+            info.expectedSha256.toStdString(),
+            exePath,
+            [this](std::uint64_t rx, std::uint64_t tot) {
+                QMetaObject::invokeMethod(this, [this, rx, tot]() {
+                    emit downloadProgress(static_cast<qint64>(rx), static_cast<qint64>(tot));
+                }, Qt::QueuedConnection);
+            });
+
+        if (!dl.ok) {
+            QMetaObject::invokeMethod(this, [this, err = QString::fromStdString(dl.errorMessage)]() {
+                emit updateFinished(false, err);
+            }, Qt::QueuedConnection);
+            return;
         }
-        emit downloadFinished(true, QStringLiteral("Instalador iniciado! O aplicativo será fechado para concluir a atualização."));
-        QApplication::quit();
-    });
+
+        QMetaObject::invokeMethod(this, [this]() {
+            emit statusChanged(QStringLiteral("Aplicando Hot-Swap atômico e verificando inicialização da nova versão..."));
+        }, Qt::QueuedConnection);
+
+        const std::wstring stagedW = exePath + L".new";
+        const auto sw = core::HotSwapUpdater::applySwapAndRestart(exePath, stagedW, L"--hotswap-updated", 900);
+
+        QMetaObject::invokeMethod(this, [this, sw]() {
+            if (sw.ok) {
+                emit updateFinished(true, QStringLiteral("✔ Hot-Swap concluído! Reabrindo na nova versão..."));
+                QApplication::quit();
+            } else {
+                emit updateFinished(false, QString::fromStdString(sw.errorMessage));
+            }
+        }, Qt::QueuedConnection);
+    }).detach();
 }
 
 // ============================================================================
 // AboutDialog
 // ============================================================================
 
-AboutDialog::AboutDialog(GitHubUpdater* updater, QWidget* parent)
+AboutDialog::AboutDialog(GitHubUpdater* updater, bool isCapturing, QWidget* parent)
     : QDialog(parent)
-    , updater_(updater) {
+    , updater_(updater)
+    , isCapturing_(isCapturing) {
     setWindowTitle(QStringLiteral("Sobre — %1 v%2")
                        .arg(QString::fromUtf8(core::kAppName), QString::fromUtf8(core::kAppVersion)));
-    setMinimumWidth(520);
+    setMinimumWidth(540);
 
     auto* root = new QVBoxLayout(this);
     root->setSpacing(12);
 
-    // Header row: App Icon + Title + Version + Author
     auto* headerRow = new QHBoxLayout();
     headerRow->setSpacing(14);
 
@@ -180,17 +184,19 @@ AboutDialog::AboutDialog(GitHubUpdater* updater, QWidget* parent)
     headerRow->addWidget(iconLbl, 0, Qt::AlignTop);
 
     auto* titleCol = new QVBoxLayout();
-    auto* lblTitle = new QLabel(QStringLiteral("<span style='font-size:15pt; font-weight:700; color:#E6ECF5;'>%1</span> "
-                                               "<span style='font-size:11pt; font-weight:700; color:#29B6F6;'>v%2</span>")
-                                    .arg(QString::fromUtf8(core::kAppName), QString::fromUtf8(core::kAppVersion)),
-                                this);
-    auto* lblAuthor = new QLabel(QStringLiteral("<b>Autor:</b> %1<br>"
-                                                "<b>Licença:</b> %2 (Código Aberto)<br>"
-                                                "<b>Repositório:</b> <a style='color:#29B6F6;' href='%3'>%3</a>")
-                                     .arg(QString::fromUtf8(core::kAppAuthor),
-                                          QString::fromUtf8(core::kAppLicense),
-                                          QString::fromUtf8(core::kGithubRepoUrl)),
-                                 this);
+    auto* lblTitle = new QLabel(
+        QStringLiteral("<span style='font-size:15pt; font-weight:700; color:#E6ECF5;'>%1</span> "
+                       "<span style='font-size:11pt; font-weight:700; color:#29B6F6;'>v%2</span>")
+            .arg(QString::fromUtf8(core::kAppName), QString::fromUtf8(core::kAppVersion)),
+        this);
+    auto* lblAuthor = new QLabel(
+        QStringLiteral("<b>Autor:</b> %1<br>"
+                       "<b>Licença:</b> %2 (Código Aberto)<br>"
+                       "<b>Repositório:</b> <a style='color:#29B6F6;' href='%3'>%3</a>")
+            .arg(QString::fromUtf8(core::kAppAuthor),
+                 QString::fromUtf8(core::kAppLicense),
+                 QString::fromUtf8(core::kGithubRepoUrl)),
+        this);
     lblAuthor->setOpenExternalLinks(true);
     lblAuthor->setTextFormat(Qt::RichText);
 
@@ -199,7 +205,6 @@ AboutDialog::AboutDialog(GitHubUpdater* updater, QWidget* parent)
     headerRow->addLayout(titleCol, 1);
     root->addLayout(headerRow);
 
-    // Description panel
     auto* descFrame = new QFrame(this);
     descFrame->setObjectName(QStringLiteral("panelFrame"));
     auto* descLayout = new QVBoxLayout(descFrame);
@@ -209,20 +214,19 @@ AboutDialog::AboutDialog(GitHubUpdater* updater, QWidget* parent)
                        "• <b>RTA Pro:</b> FFT até 16384 pts, barras ISO 1/1 e 1/3 de oitava, suavização até 1/48 oitava e Espectrograma 2D.<br>"
                        "• <b>Alinhamento Dual-Channel:</b> Função de Transferência H1(f), Magnitude, Fase, Coerência, Live IR e Auto Delay Finder (GCC-PHAT).<br>"
                        "• <b>Monitoramento de Show:</b> Filtros digitais IEC 61672 A/C/Z, calibração 94/114 dB SPL, semáforo LAeq e Gerador Interno.<br>"
-                       "• <b>Regra de Versionamento:</b> incremento +0.0.1 até x.y.9 → x.(y+1).1."),
+                       "• <b>Atualização Hot-Swap:</b> troca atômica do executável com validação SHA-256, preservação da sessão e <i>rollback</i> automático."),
         descFrame);
     lblDesc->setWordWrap(true);
     lblDesc->setStyleSheet(QStringLiteral("color: #C4D0E3; font-size: 9.2pt;"));
     descLayout->addWidget(lblDesc);
     root->addWidget(descFrame);
 
-    // Auto-Update Box
     auto* updFrame = new QFrame(this);
     updFrame->setObjectName(QStringLiteral("panelFrame"));
     auto* updLayout = new QVBoxLayout(updFrame);
 
     lblUpdateStatus_ = new QLabel(
-        QStringLiteral("Versão instalada: <b>v%1</b>. Clique abaixo para buscar atualizações no GitHub.")
+        QStringLiteral("Versão instalada: <b>v%1</b>. Atualizações via <b>Hot-Swap</b> (sem instalador manual).")
             .arg(QString::fromUtf8(core::kAppVersion)),
         updFrame);
     lblUpdateStatus_->setWordWrap(true);
@@ -243,7 +247,7 @@ AboutDialog::AboutDialog(GitHubUpdater* updater, QWidget* parent)
 
     auto* updBtns = new QHBoxLayout();
     btnCheck_ = new QPushButton(QStringLiteral("Verificar Atualizações"), updFrame);
-    btnInstall_ = new QPushButton(QStringLiteral("Baixar e Instalar Atualização"), updFrame);
+    btnInstall_ = new QPushButton(QStringLiteral("Hot-Swap Agora"), updFrame);
     btnInstall_->setObjectName(QStringLiteral("btnStart"));
     btnInstall_->setVisible(false);
 
@@ -269,7 +273,8 @@ AboutDialog::AboutDialog(GitHubUpdater* updater, QWidget* parent)
     if (updater_) {
         connect(updater_, &GitHubUpdater::releaseChecked, this, &AboutDialog::presentReleaseResult);
         connect(updater_, &GitHubUpdater::downloadProgress, this, &AboutDialog::onDownloadProgress);
-        connect(updater_, &GitHubUpdater::downloadFinished, this, &AboutDialog::onDownloadFinished);
+        connect(updater_, &GitHubUpdater::statusChanged, this, &AboutDialog::onStatusChanged);
+        connect(updater_, &GitHubUpdater::updateFinished, this, &AboutDialog::onUpdateFinished);
     }
 }
 
@@ -292,13 +297,16 @@ void AboutDialog::presentReleaseResult(const ReleaseInfo& info) {
     }
 
     if (info.isNewer) {
+        const QString modeHint = info.isInstallerFallback
+            ? QStringLiteral(" (via instalador)")
+            : QStringLiteral(" (Hot-Swap instantâneo + SHA-256)");
         lblUpdateStatus_->setText(
-            QStringLiteral("🚀 <b>Nova versão disponível: %1</b> (atual: v%2)!")
-                .arg(info.tagName, QString::fromUtf8(core::kAppVersion)));
+            QStringLiteral("🚀 <b>Nova versão disponível: %1</b> (atual: v%2)%3")
+                .arg(info.tagName, QString::fromUtf8(core::kAppVersion), modeHint));
         btnInstall_->setVisible(true);
-        btnInstall_->setText(!info.setupAssetUrl.isEmpty()
+        btnInstall_->setText(info.isInstallerFallback
             ? QStringLiteral("Baixar e Instalar %1").arg(info.tagName)
-            : QStringLiteral("Abrir Página de Download (%1)").arg(info.tagName));
+            : QStringLiteral("Hot-Swap para %1").arg(info.tagName));
     } else {
         lblUpdateStatus_->setText(
             QStringLiteral("✔ Você já está utilizando a versão mais recente (<b>v%1</b>).")
@@ -309,7 +317,7 @@ void AboutDialog::presentReleaseResult(const ReleaseInfo& info) {
 
 void AboutDialog::onInstallUpdate() {
     if (!updater_ || !latestInfo_.valid) return;
-    if (latestInfo_.setupAssetUrl.isEmpty()) {
+    if (latestInfo_.assetUrl.isEmpty()) {
         QDesktopServices::openUrl(QUrl(latestInfo_.htmlUrl.isEmpty()
             ? QString::fromUtf8(core::kGithubReleasesUrl)
             : latestInfo_.htmlUrl));
@@ -319,8 +327,7 @@ void AboutDialog::onInstallUpdate() {
     btnCheck_->setEnabled(false);
     progressBar_->setVisible(true);
     progressBar_->setValue(0);
-    lblUpdateStatus_->setText(QStringLiteral("Baixando %1 do GitHub...").arg(latestInfo_.setupAssetName));
-    updater_->downloadAndRunInstaller(latestInfo_.setupAssetUrl, latestInfo_.setupAssetName);
+    updater_->performHotSwap(latestInfo_, isCapturing_);
 }
 
 void AboutDialog::onDownloadProgress(qint64 received, qint64 total) {
@@ -329,7 +336,11 @@ void AboutDialog::onDownloadProgress(qint64 received, qint64 total) {
     }
 }
 
-void AboutDialog::onDownloadFinished(bool launched, const QString& msg) {
+void AboutDialog::onStatusChanged(const QString& text) {
+    lblUpdateStatus_->setText(text);
+}
+
+void AboutDialog::onUpdateFinished(bool launched, const QString& msg) {
     btnInstall_->setEnabled(!launched);
     btnCheck_->setEnabled(true);
     lblUpdateStatus_->setText(msg);

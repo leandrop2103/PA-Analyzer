@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(PAAnalyzer VERSION 1.0.1 LANGUAGES CXX)
+project(PAAnalyzer VERSION 1.0.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -56,6 +56,7 @@ qt_add_executable(PAAnalyzer WIN32
     src/main.cpp
     src/core/Configuration.cpp
     src/core/AudioEngine.cpp
+    src/core/HotSwapUpdater.cpp
     src/core/TraceManager.cpp
     src/ui/Theme.cpp
     src/ui/LevelMeterWidget.cpp
@@ -85,6 +86,8 @@ target_link_libraries(PAAnalyzer PRIVATE
     Qt6::Gui
     Qt6::Widgets
     Qt6::Network
+    winhttp
+    bcrypt
 )
 if(MSVC)
     target_compile_options(PAAnalyzer PRIVATE /W4 /O2 /utf-8 /permissive-)
@@ -117,10 +120,11 @@ endif()
 enable_testing()
 add_executable(pa_tests
     tests/pa_tests.cpp
+    src/core/HotSwapUpdater.cpp
     src/core/TraceManager.cpp
 )
 target_include_directories(pa_tests PRIVATE include)
-target_link_libraries(pa_tests PRIVATE pa_audio pa_dsp Qt6::Core Qt6::Gui)
+target_link_libraries(pa_tests PRIVATE pa_audio pa_dsp Qt6::Core Qt6::Gui winhttp bcrypt)
 if(MSVC)
     target_compile_options(pa_tests PRIVATE /W4 /O2 /utf-8 /permissive-)
 endif()

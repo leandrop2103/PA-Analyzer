@@ -18,6 +18,7 @@
 #include "pa_analyzer/audio/AudioDeviceManager.hpp"
 #include "pa_analyzer/audio/AudioInput.hpp"
 #include "pa_analyzer/audio/AudioOutput.hpp"
+#include "pa_analyzer/core/HotSwapUpdater.hpp"
 #include "pa_analyzer/core/LockFreeRingBuffer.hpp"
 #include "pa_analyzer/core/TripleBuffer.hpp"
 #include "pa_analyzer/core/Version.hpp"
@@ -48,6 +49,7 @@
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "winhttp.lib")
+#pragma comment(lib, "bcrypt.lib")
 #pragma comment(lib, "shell32.lib")
 
 namespace {
@@ -1027,56 +1029,19 @@ LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 void showNativeAboutAndCheckUpdate() {
-    // Query GitHub Releases API via WinHTTP (zero external DLLs)
-    std::string remoteTag;
-    HINTERNET hSession = WinHttpOpen(L"PA-Analyzer-Native/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
-                                     WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-    if (hSession) {
-        WinHttpSetTimeouts(hSession, 3000, 3000, 3000, 3000);
-        HINTERNET hConnect = WinHttpConnect(hSession, L"api.github.com", INTERNET_DEFAULT_HTTPS_PORT, 0);
-        if (hConnect) {
-            HINTERNET hReq = WinHttpOpenRequest(hConnect, L"GET",
-                                                L"/repos/leandrop2103/PA-Analyzer/releases/latest",
-                                                nullptr, WINHTTP_NO_REFERER,
-                                                WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
-            if (hReq) {
-                if (WinHttpSendRequest(hReq, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
-                                       WINHTTP_NO_REQUEST_DATA, 0, 0, 0)
-                    && WinHttpReceiveResponse(hReq, nullptr)) {
-                    std::string body;
-                    DWORD avail = 0;
-                    while (WinHttpQueryDataAvailable(hReq, &avail) && avail > 0 && body.size() < 65536) {
-                        std::string chunk(avail, '\0');
-                        DWORD read = 0;
-                        if (WinHttpReadData(hReq, chunk.data(), avail, &read)) {
-                            chunk.resize(read);
-                            body += chunk;
-                        } else {
-                            break;
-                        }
-                    }
-                    const auto keyPos = body.find("\"tag_name\"");
-                    if (keyPos != std::string::npos) {
-                        const auto q1 = body.find('"', body.find(':', keyPos) + 1);
-                        const auto q2 = (q1 != std::string::npos) ? body.find('"', q1 + 1) : std::string::npos;
-                        if (q1 != std::string::npos && q2 != std::string::npos) {
-                            remoteTag = body.substr(q1 + 1, q2 - q1 - 1);
-                        }
-                    }
-                }
-                WinHttpCloseHandle(hReq);
-            }
-            WinHttpCloseHandle(hConnect);
-        }
-        WinHttpCloseHandle(hSession);
-    }
+    const auto info = pa::core::HotSwapUpdater::checkLatestRelease(/*preferNative=*/true);
 
-    const bool hasNewer = !remoteTag.empty() && pa::core::isRemoteVersionNewer(remoteTag, pa::core::kAppVersion);
     std::wstring updLine;
-    if (remoteTag.empty()) {
-        updLine = L"Status de Atualização: Não foi possível consultar o GitHub agora.";
-    } else if (hasNewer) {
-        updLine = L"🚀 NOVA VERSÃO DISPONÍVEL NO GITHUB: " + utf8ToWide(remoteTag) + L"!\nClique em SIM para baixar a atualização.";
+    if (!info.valid) {
+        updLine = L"Status de Atualização: " + utf8ToWide(info.errorMessage);
+    } else if (info.isNewer && !info.assetUrl.empty()) {
+        updLine = L"🚀 NOVA VERSÃO DISPONÍVEL: " + utf8ToWide(info.tagName)
+                + L" (" + utf8ToWide(info.assetName) + L")\n\n"
+                + L"Deseja aplicar o HOT-SWAP agora?\n"
+                + L"(Baixa com validação SHA-256, troca o .exe no lugar e reabre em ~1s com rollback automático se falhar.)";
+    } else if (info.isNewer) {
+        updLine = L"🚀 NOVA VERSÃO DISPONÍVEL: " + utf8ToWide(info.tagName)
+                + L"\nDeseja abrir a página de releases no GitHub?";
     } else {
         updLine = L"✔ Você já está na versão mais recente (v" + utf8ToWide(pa::core::kAppVersion) + L").";
     }
@@ -1086,13 +1051,36 @@ void showNativeAboutAndCheckUpdate() {
                        L"Autor: " + utf8ToWide(pa::core::kAppAuthor) + L"\n"
                        L"Licença: MIT License\n"
                        L"Repositório: " + utf8ToWide(pa::core::kGithubRepoUrl) + L"\n\n"
-                       + updLine + L"\n\nDeseja abrir o repositório oficial no GitHub?";
+                       + updLine;
 
-    const int res = MessageBoxW(gApp.hwnd, msg.c_str(), L"Sobre — PA Analyzer Pro", MB_YESNO | MB_ICONINFORMATION);
-    if (res == IDYES) {
-        const std::wstring url = utf8ToWide(hasNewer ? pa::core::kGithubReleasesUrl : pa::core::kGithubRepoUrl);
-        ShellExecuteW(gApp.hwnd, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (info.valid && info.isNewer && !info.assetUrl.empty()) {
+        const int res = MessageBoxW(gApp.hwnd, msg.c_str(), L"Hot-Swap Auto-Update — PA Analyzer Pro", MB_YESNO | MB_ICONQUESTION);
+        if (res == IDYES) {
+            const std::wstring exePath = pa::core::HotSwapUpdater::currentExecutablePath();
+            const auto dl = pa::core::HotSwapUpdater::downloadAndStage(info.assetUrl, info.expectedSha256, exePath, nullptr);
+            if (!dl.ok) {
+                MessageBoxW(gApp.hwnd, utf8ToWide(dl.errorMessage).c_str(), L"Erro no Hot-Swap", MB_OK | MB_ICONERROR);
+                return;
+            }
+            const auto sw = pa::core::HotSwapUpdater::applySwapAndRestart(exePath, exePath + L".new", L"--hotswap-updated", 900);
+            if (!sw.ok) {
+                MessageBoxW(gApp.hwnd, utf8ToWide(sw.errorMessage).c_str(), L"Erro no Hot-Swap (Rollback)", MB_OK | MB_ICONERROR);
+                return;
+            }
+            PostMessageW(gApp.hwnd, WM_CLOSE, 0, 0);
+        }
+        return;
     }
+
+    if (info.valid && info.isNewer) {
+        const int res = MessageBoxW(gApp.hwnd, msg.c_str(), L"Sobre — PA Analyzer Pro", MB_YESNO | MB_ICONINFORMATION);
+        if (res == IDYES) {
+            ShellExecuteW(gApp.hwnd, L"open", utf8ToWide(pa::core::kGithubReleasesUrl).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        }
+        return;
+    }
+
+    MessageBoxW(gApp.hwnd, msg.c_str(), L"Sobre — PA Analyzer Pro", MB_OK | MB_ICONINFORMATION);
 }
 
 void openSettingsDialog() {
@@ -1403,6 +1391,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 } // namespace
 
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
+    pa::core::HotSwapUpdater::cleanupStaleFiles();
     INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_BAR_CLASSES};
     InitCommonControlsEx(&icc);
 

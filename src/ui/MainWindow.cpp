@@ -47,7 +47,7 @@ MainWindow::MainWindow(QWidget* parent)
         if (!silentUpdateCheckPending_) return;
         silentUpdateCheckPending_ = false;
         if (info.valid && info.isNewer) {
-            AboutDialog dlg(updater_, this);
+            AboutDialog dlg(updater_, engine_.isCapturing(), this);
             dlg.presentReleaseResult(info);
             dlg.exec();
         }
@@ -814,7 +814,7 @@ void MainWindow::onResetGraph() {
 
 void MainWindow::onOpenAbout() {
     silentUpdateCheckPending_ = false;
-    AboutDialog dlg(updater_, this);
+    AboutDialog dlg(updater_, engine_.isCapturing(), this);
     dlg.exec();
 }
 

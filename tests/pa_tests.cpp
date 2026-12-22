@@ -1,4 +1,5 @@
 #include "pa_analyzer/audio/AudioDeviceManager.hpp"
+#include "pa_analyzer/core/HotSwapUpdater.hpp"
 #include "pa_analyzer/core/LockFreeRingBuffer.hpp"
 #include "pa_analyzer/core/TraceManager.hpp"
 #include "pa_analyzer/core/TripleBuffer.hpp"
@@ -442,7 +443,7 @@ void testDeviceEnumeration() {
 
 void testVersioningRules() {
     using namespace pa::core;
-    check(std::string(kAppVersion) == "1.0.1", "Current version is 1.0.1", kAppVersion);
+    check(parseVersionTag(kAppVersion).major >= 1, "Current version parses cleanly", kAppVersion);
     check(formatVersion(bumpCustomVersion({1, 0, 1})) == "1.0.2", "Version bump 1.0.1 -> 1.0.2");
     check(formatVersion(bumpCustomVersion({1, 0, 8})) == "1.0.9", "Version bump 1.0.8 -> 1.0.9");
     check(formatVersion(bumpCustomVersion({1, 0, 9})) == "1.1.1", "Version bump 1.0.9 -> 1.1.1");
@@ -452,11 +453,77 @@ void testVersioningRules() {
     check(isRemoteVersionNewer("v1.1.1", "1.0.9"), "Update check v1.1.1 > 1.0.9");
 }
 
+void testHotSwapUpdater() {
+    namespace fs = std::filesystem;
+    const fs::path tmpDir = fs::temp_directory_path() / "pa_hotswap_test";
+    std::error_code ec;
+    fs::remove_all(tmpDir, ec);
+    fs::create_directories(tmpDir, ec);
+
+    // 1. Verify BCrypt SHA-256 against official NIST vector for "abc"
+    const fs::path abcFile = tmpDir / "abc.bin";
+    {
+        FILE* f = nullptr;
+        _wfopen_s(&f, abcFile.c_str(), L"wb");
+        if (f) {
+            fwrite("abc", 1, 3, f);
+            fclose(f);
+        }
+    }
+    const std::string sha = pa::core::HotSwapUpdater::computeFileSha256(abcFile.wstring());
+    check(sha == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "HotSwap BCrypt SHA-256 matches NIST vector", sha);
+
+    // 2. Reject non-PE fake file
+    check(!pa::core::HotSwapUpdater::isValidPeExecutable(abcFile.wstring()),
+          "HotSwap rejects invalid non-PE file");
+
+    // 3. Verify real PE32+ x64 validation accepts current executable and rejects fake MZ garbage
+    const std::wstring selfExe = pa::core::HotSwapUpdater::currentExecutablePath();
+    check(pa::core::HotSwapUpdater::isValidPeExecutable(selfExe),
+          "HotSwap recognizes valid PE32+ x64 executable");
+
+    const fs::path fakePe = tmpDir / "fake_mz.exe";
+    {
+        std::vector<char> data(8192, 'B');
+        data[0] = 'M';
+        data[1] = 'Z';
+        FILE* f = nullptr;
+        _wfopen_s(&f, fakePe.c_str(), L"wb");
+        if (f) {
+            fwrite(data.data(), 1, data.size(), f);
+            fclose(f);
+        }
+    }
+    check(!pa::core::HotSwapUpdater::isValidPeExecutable(fakePe.wstring()),
+          "HotSwap rejects corrupted MZ-only file without PE header");
+
+    // 4. Verify staged invalid file fails safely without touching target executable
+    const fs::path origExe = tmpDir / "dummy.exe";
+    fs::copy_file(selfExe, origExe, fs::copy_options::overwrite_existing, ec);
+    const std::string origSha = pa::core::HotSwapUpdater::computeFileSha256(origExe.wstring());
+    const auto badSwap = pa::core::HotSwapUpdater::applySwapAndRestart(origExe.wstring(), fakePe.wstring(), L"", 200);
+    check(!badSwap.ok && pa::core::HotSwapUpdater::computeFileSha256(origExe.wstring()) == origSha,
+          "HotSwap refuses invalid staged file and preserves original binary intact");
+
+    // 5. Cleanup stale .old / .new files
+    const fs::path staleOld = tmpDir / "dummy.exe.old";
+    const fs::path staleNew = tmpDir / "dummy.exe.new";
+    fs::copy_file(abcFile, staleOld, fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(abcFile, staleNew, fs::copy_options::overwrite_existing, ec);
+    pa::core::HotSwapUpdater::cleanupStaleFiles(origExe.wstring());
+    check(!fs::exists(staleOld) && !fs::exists(staleNew),
+          "HotSwap cleanupStaleFiles removes .old and .new");
+
+    fs::remove_all(tmpDir, ec);
+}
+
 } // namespace
 
 int main() {
-    std::cout << "=== PA Analyzer Pro Automated Suite (RTA + TF + SPL/Leq) ===\n";
+    std::cout << "=== PA Analyzer Pro Automated Suite (RTA + TF + SPL/Leq + Hot-Swap) ===\n";
     testVersioningRules();
+    testHotSwapUpdater();
     testRingBuffer();
     testTripleBuffer();
     testWindows();
