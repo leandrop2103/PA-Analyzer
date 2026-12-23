@@ -2,6 +2,7 @@
 
 #include "pa_analyzer/core/AudioEngine.hpp"
 #include "pa_analyzer/core/Configuration.hpp"
+#include "pa_analyzer/core/RemoteWebServer.hpp"
 #include "pa_analyzer/core/TraceManager.hpp"
 #include "pa_analyzer/dsp/AgcDetector.hpp"
 #include "pa_analyzer/dsp/FFTAnalyzer.hpp"
@@ -23,6 +24,7 @@ namespace pa::ui {
 class DecibelMeterWidget;
 class GitHubUpdater;
 class LevelMeterWidget;
+class OsmLabDialog;
 class PaAlignmentAssistantDialog;
 class SpectrogramWidget;
 class SpectrumWidget;
@@ -63,6 +65,7 @@ private slots:
     void onShowTracesMenu();
     void onToggleFeedbackFinder(bool checked);
     void onOpenAlignmentAssistant();
+    void onOpenOsmLab();
     void onOpenSplCalibration();
     void onOpenFloatingDecibelMeter();
 
@@ -88,6 +91,7 @@ private:
     core::AppConfiguration config_;
     core::AudioEngine engine_;
     core::TraceManager traceManager_;
+    core::RemoteWebServer remoteServer_;
     dsp::AgcDetector agcDetector_;
     dsp::SpectrumFrame lastFrame_{};
     dsp::TransferFunctionFrame lastTfFrame_{};
@@ -135,8 +139,11 @@ private:
     QPushButton* btnTracesMenu_{nullptr};
     QPushButton* btnFeedbackFinder_{nullptr};
     QPushButton* btnAlignmentAssistant_{nullptr};
+    QPushButton* btnOsmLab_{nullptr};
     PaAlignmentAssistantDialog* assistantDialog_{nullptr};
+    OsmLabDialog* osmLabDialog_{nullptr};
     int assistantTickCounter_{0};
+    int remoteTickCounter_{0};
 
     // Plots, Decibel Meter & Bottom Controls
     SpectrumWidget* spectrumWidget_{nullptr};

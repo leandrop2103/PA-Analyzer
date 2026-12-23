@@ -1,5 +1,9 @@
 #include "pa_analyzer/core/TraceManager.hpp"
 
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -113,6 +117,22 @@ bool TraceManager::createSpatialAverage(bool isTransferFunction) {
     }
     traces_.push_back(std::move(avg));
     return true;
+}
+
+void TraceManager::addCustomTrace(MeasurementTrace trace) {
+    if (trace.numBins < 2 || trace.binWidthHz <= 0.0) return;
+    if (!trace.color.isValid()) {
+        trace.color = nextColor();
+    }
+    if (trace.name.empty()) {
+        trace.name = "Math #" + std::to_string(nextCounter_++);
+    } else {
+        ++nextCounter_;
+    }
+    if (traces_.size() >= kMaxTraces) {
+        traces_.erase(traces_.begin());
+    }
+    traces_.push_back(std::move(trace));
 }
 
 void TraceManager::removeTrace(std::size_t index) {
@@ -305,6 +325,111 @@ bool TraceManager::importTraceCsv(const std::string& filePath) {
 
     if (traces_.size() >= kMaxTraces) traces_.erase(traces_.begin());
     traces_.push_back(std::move(tr));
+    return true;
+}
+
+bool TraceManager::exportTraceFrd(const std::string& filePath, const MeasurementTrace& trace) {
+    if (trace.numBins < 2 || trace.binWidthHz <= 0.0) return false;
+    QFile file(QString::fromUtf8(filePath.data(), static_cast<qsizetype>(filePath.size())));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
+
+    QByteArray out;
+    out.reserve(static_cast<qsizetype>(trace.numBins * 32));
+    out += "* PA Analyzer Pro FRD Export: " + QByteArray::fromStdString(trace.name) + "\n";
+    for (std::size_t k = 1; k < trace.numBins; ++k) {
+        const double f = static_cast<double>(k) * trace.binWidthHz;
+        const float mag = trace.magnitudeDb[k];
+        const float ph = (k < trace.phaseDeg.size()) ? trace.phaseDeg[k] : 0.0f;
+        out += QByteArray::number(f, 'f', 3) + " "
+             + QByteArray::number(mag, 'f', 3) + " "
+             + QByteArray::number(ph, 'f', 3) + "\n";
+    }
+    file.write(out);
+    file.close();
+    return file.error() == QFile::NoError;
+}
+
+bool TraceManager::saveProjectJson(const std::string& filePath) const {
+    QJsonObject root;
+    root["format"] = "PAAnalyzerProject";
+    root["schemaVersion"] = 1;
+    root["targetPreset"] = static_cast<int>(targetPreset_);
+    root["targetOffsetDb"] = static_cast<double>(targetOffsetDb_);
+
+    QJsonArray tracesArr;
+    for (const auto& t : traces_) {
+        QJsonObject obj;
+        obj["name"] = QString::fromStdString(t.name);
+        obj["color"] = t.color.name();
+        obj["visible"] = t.visible;
+        obj["isTransferFunction"] = t.isTransferFunction;
+        obj["binWidthHz"] = t.binWidthHz;
+
+        QJsonArray magArr;
+        for (float v : t.magnitudeDb) magArr.append(static_cast<double>(v));
+        obj["magnitudeDb"] = magArr;
+
+        if (!t.phaseDeg.empty()) {
+            QJsonArray phArr;
+            for (float v : t.phaseDeg) phArr.append(static_cast<double>(v));
+            obj["phaseDeg"] = phArr;
+        }
+        if (!t.coherence.empty()) {
+            QJsonArray cohArr;
+            for (float v : t.coherence) cohArr.append(static_cast<double>(v));
+            obj["coherence"] = cohArr;
+        }
+        tracesArr.append(obj);
+    }
+    root["traces"] = tracesArr;
+
+    QFile file(QString::fromUtf8(filePath.data(), static_cast<qsizetype>(filePath.size())));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+    file.close();
+    return file.error() == QFile::NoError;
+}
+
+bool TraceManager::loadProjectJson(const std::string& filePath) {
+    QFile file(QString::fromUtf8(filePath.data(), static_cast<qsizetype>(filePath.size())));
+    if (!file.open(QIODevice::ReadOnly)) return false;
+
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+    if (!doc.isObject()) return false;
+    const QJsonObject root = doc.object();
+    if (root["format"].toString() != "PAAnalyzerProject") return false;
+
+    std::vector<MeasurementTrace> loaded;
+    const QJsonArray arr = root["traces"].toArray();
+    for (const auto& val : arr) {
+        if (!val.isObject()) continue;
+        const QJsonObject obj = val.toObject();
+        MeasurementTrace tr;
+        tr.name = obj["name"].toString().toStdString();
+        tr.color = QColor(obj["color"].toString("#00E676"));
+        tr.visible = obj["visible"].toBool(true);
+        tr.isTransferFunction = obj["isTransferFunction"].toBool(false);
+        tr.binWidthHz = obj["binWidthHz"].toDouble(11.71875);
+
+        for (const auto& m : obj["magnitudeDb"].toArray()) {
+            tr.magnitudeDb.push_back(static_cast<float>(m.toDouble(-140.0)));
+        }
+        for (const auto& p : obj["phaseDeg"].toArray()) {
+            tr.phaseDeg.push_back(static_cast<float>(p.toDouble(0.0)));
+        }
+        for (const auto& c : obj["coherence"].toArray()) {
+            tr.coherence.push_back(static_cast<float>(c.toDouble(1.0)));
+        }
+        tr.numBins = tr.magnitudeDb.size();
+        if (tr.numBins >= 2 && tr.binWidthHz > 0.0) {
+            loaded.push_back(std::move(tr));
+        }
+    }
+
+    traces_ = std::move(loaded);
+    targetPreset_ = static_cast<TargetCurvePreset>(root["targetPreset"].toInt(0));
+    targetOffsetDb_ = static_cast<float>(root["targetOffsetDb"].toDouble(-20.0));
+    nextCounter_ = traces_.size() + 1;
     return true;
 }
 

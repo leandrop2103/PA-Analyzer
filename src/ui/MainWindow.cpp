@@ -5,6 +5,7 @@
 #include "pa_analyzer/ui/AboutUpdateDialog.hpp"
 #include "pa_analyzer/ui/DecibelMeterWidget.hpp"
 #include "pa_analyzer/ui/LevelMeterWidget.hpp"
+#include "pa_analyzer/ui/OsmLabDialog.hpp"
 #include "pa_analyzer/ui/PaAlignmentAssistantDialog.hpp"
 #include "pa_analyzer/ui/SettingsDialog.hpp"
 #include "pa_analyzer/ui/SpectrogramWidget.hpp"
@@ -88,6 +89,15 @@ MainWindow::MainWindow(QWidget* parent)
 
     connect(&uiTimer_, &QTimer::timeout, this, &MainWindow::onUiTick);
     uiTimer_.start(16); // ~60 FPS UI loop
+
+    // Remote Wi-Fi tablet/phone control actions
+    connect(&remoteServer_, &core::RemoteWebServer::remoteResetPeakHoldRequested, this, &MainWindow::onClearPeakHold);
+    connect(&remoteServer_, &core::RemoteWebServer::remoteResetLeqRequested, this, [this]() {
+        engine_.requestSplReset();
+        if (decibelMeterWidget_) decibelMeterWidget_->resetSessionStats();
+        if (floatingDecibelWidget_) floatingDecibelWidget_->resetSessionStats();
+    });
+    connect(&remoteServer_, &core::RemoteWebServer::remoteCaptureTraceRequested, this, &MainWindow::onCaptureTrace);
 }
 
 MainWindow::~MainWindow() {
@@ -332,12 +342,19 @@ void MainWindow::buildUi() {
         "QPushButton:hover { background-color: #1D4363; }"));
     btnAlignmentAssistant_->setToolTip(QStringLiteral("Checklist Guiado (5 etapas), Calculadoras Delay 3ms/m + Cardioide, Polaridade Sub+Top, Cobertura e Caça-Microfonia"));
 
+    btnOsmLab_ = new QPushButton(QStringLiteral("Lab OSM"), modePanel);
+    btnOsmLab_->setStyleSheet(QStringLiteral(
+        "QPushButton { background-color: #2A1940; border: 1px solid #AB47BC; color: #F3D1FF; font-weight: bold; padding: 4px 10px; border-radius: 5px; }"
+        "QPushButton:hover { background-color: #382257; }"));
+    btnOsmLab_->setToolTip(QStringLiteral("Soma Vetorial (A±B), Modelador EQ/Crossover, IR Linear/ETC + Group Delay + WAV e API Remota Wi-Fi"));
+
     btnCaptureTrace_ = new QPushButton(QStringLiteral("Capturar Trace [Espaço]"), modePanel);
     btnCaptureTrace_->setToolTip(QStringLiteral("Congela uma memória da curva atual na tela (atalho: Barra de Espaço)"));
     btnTracesMenu_ = new QPushButton(QStringLiteral("Traces / Alvo / CSV ▾"), modePanel);
 
     modeLayout->addWidget(btnFeedbackFinder_);
     modeLayout->addWidget(btnAlignmentAssistant_);
+    modeLayout->addWidget(btnOsmLab_);
     modeLayout->addWidget(btnCaptureTrace_);
     modeLayout->addWidget(btnTracesMenu_);
 
@@ -462,6 +479,7 @@ void MainWindow::buildUi() {
 
     connect(btnFeedbackFinder_, &QPushButton::toggled, this, &MainWindow::onToggleFeedbackFinder);
     connect(btnAlignmentAssistant_, &QPushButton::clicked, this, &MainWindow::onOpenAlignmentAssistant);
+    connect(btnOsmLab_, &QPushButton::clicked, this, &MainWindow::onOpenOsmLab);
     connect(btnCaptureTrace_, &QPushButton::clicked, this, &MainWindow::onCaptureTrace);
     connect(btnTracesMenu_, &QPushButton::clicked, this, &MainWindow::onShowTracesMenu);
     connect(splHud_, &SplHudWidget::openDecibelMeterClicked, this, [this]() {
@@ -870,7 +888,37 @@ void MainWindow::onShowTracesMenu() {
                 core::TraceManager::exportTraceCsv(path.toStdString(), traceManager_.traces().back());
             }
         });
+        QAction* actExportFrd = menu.addAction(QStringLiteral("Exportar Último Trace Salvo (.frd)..."));
+        connect(actExportFrd, &QAction::triggered, this, [this]() {
+            if (traceManager_.traces().empty()) return;
+            const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exportar Trace FRD"),
+                                                              QStringLiteral("trace_pa.frd"),
+                                                              QStringLiteral("Frequency Response Data (*.frd)"));
+            if (!path.isEmpty()) {
+                core::TraceManager::exportTraceFrd(path.toStdString(), traceManager_.traces().back());
+            }
+        });
     }
+
+    menu.addSeparator();
+    QAction* actSaveProj = menu.addAction(QStringLiteral("Salvar Projeto Completo (.paproj)..."));
+    connect(actSaveProj, &QAction::triggered, this, [this]() {
+        const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Salvar Projeto PA Analyzer"),
+                                                          QStringLiteral("evento_pa.paproj"),
+                                                          QStringLiteral("Projeto PA Analyzer (*.paproj)"));
+        if (!path.isEmpty() && !traceManager_.saveProjectJson(path.toStdString())) {
+            QMessageBox::warning(this, QStringLiteral("Projeto"), QStringLiteral("Falha ao salvar o arquivo .paproj."));
+        }
+    });
+    QAction* actOpenProj = menu.addAction(QStringLiteral("Abrir Projeto Completo (.paproj)..."));
+    connect(actOpenProj, &QAction::triggered, this, [this]() {
+        const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Abrir Projeto PA Analyzer"),
+                                                          QString(), QStringLiteral("Projeto PA Analyzer (*.paproj)"));
+        if (!path.isEmpty() && traceManager_.loadProjectJson(path.toStdString())) {
+            spectrumWidget_->update();
+            if (osmLabDialog_) osmLabDialog_->refreshTraceLists();
+        }
+    });
 
     QAction* actImportCsv = menu.addAction(QStringLiteral("Importar Trace de CSV..."));
     connect(actImportCsv, &QAction::triggered, this, [this]() {
@@ -940,6 +988,23 @@ void MainWindow::onOpenAlignmentAssistant() {
     assistantDialog_->show();
     assistantDialog_->raise();
     assistantDialog_->activateWindow();
+}
+
+void MainWindow::onOpenOsmLab() {
+    if (!osmLabDialog_) {
+        osmLabDialog_ = new OsmLabDialog(&traceManager_, &remoteServer_, this);
+        connect(osmLabDialog_, &OsmLabDialog::tracesUpdated, this, [this]() {
+            spectrumWidget_->update();
+        });
+    }
+    osmLabDialog_->refreshTraceLists();
+    osmLabDialog_->updateServerStatus();
+    if (hasTfFrame_) {
+        osmLabDialog_->updateLiveTransferFrame(lastTfFrame_);
+    }
+    osmLabDialog_->show();
+    osmLabDialog_->raise();
+    osmLabDialog_->activateWindow();
 }
 
 void MainWindow::onOpenSplCalibration() {
@@ -1254,6 +1319,51 @@ void MainWindow::onUiTick() {
             && engine_.consumeLatestTransferFrame(lastTfFrame_)) {
             hasTfFrame_ = true;
             spectrumWidget_->setTransferFrame(lastTfFrame_);
+            if (osmLabDialog_ && osmLabDialog_->isVisible()) {
+                osmLabDialog_->updateLiveTransferFrame(lastTfFrame_);
+            }
+        }
+    }
+
+    // 3. Push compact live telemetry snapshot to Remote Wi-Fi Web Server (~5 Hz when running)
+    if (remoteServer_.isRunning() && (++remoteTickCounter_ >= 12)) {
+        remoteTickCounter_ = 0;
+        core::RemoteTelemetrySnapshot ts;
+        ts.capturing = engine_.isCapturing();
+        ts.splCalibrated = config_.splCalibrated;
+        ts.alarmLimitDb = config_.splCalibrated ? config_.splLimitThresholdDb : config_.splLimitDbfs;
+        ts.leqADb = splSnap.leqA;
+        ts.fastADb = splSnap.fastA;
+        ts.slowADb = splSnap.slowA;
+        ts.fastCDb = splSnap.fastC;
+        ts.peakCDb = splSnap.peakC;
+        ts.sampleRate = engine_.activeSampleRate();
+        if (decibelMeterWidget_) {
+            const auto& trk = decibelMeterWidget_->sessionTracker();
+            ts.primaryDb = trk.currentDb();
+            ts.alarmActive = trk.isLimitExceededNow();
+            ts.exceedanceCount = trk.exceedanceCount();
+        } else {
+            ts.primaryDb = config_.splCalibrated ? splSnap.leqA : splSnap.fastA;
+        }
+        if (hasSpectrumFrame_ && lastFrame_.numBins >= 4 && lastFrame_.binWidthHz > 0.0) {
+            ts.dominantFreqHz = lastFrame_.dominantFreqHz;
+            ts.dominantLevelDb = lastFrame_.dominantLevelDb + (config_.splCalibrated ? config_.splOffsetDb : 0.0f);
+            constexpr int kPts = 96;
+            ts.spectrumPointsFreqHz.reserve(kPts);
+            ts.spectrumPointsDb.reserve(kPts);
+            const double logMin = std::log10(20.0);
+            const double logMax = std::log10(20000.0);
+            for (int i = 0; i < kPts; ++i) {
+                const double f = std::pow(10.0, logMin + (static_cast<double>(i) / (kPts - 1)) * (logMax - logMin));
+                const auto idx = static_cast<std::size_t>(std::clamp(std::llround(f / lastFrame_.binWidthHz), 0LL, static_cast<long long>(lastFrame_.numBins - 1)));
+                ts.spectrumPointsFreqHz.push_back(static_cast<float>(f));
+                ts.spectrumPointsDb.push_back(lastFrame_.currentDb[idx]);
+            }
+        }
+        remoteServer_.updateTelemetry(ts);
+        if (osmLabDialog_ && osmLabDialog_->isVisible()) {
+            osmLabDialog_->updateServerStatus();
         }
     }
 }

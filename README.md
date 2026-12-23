@@ -6,7 +6,7 @@
 
 **Analisador de Espectro FFT em Tempo Real, RTA, Espectrograma, Função de Transferência Dual-Channel e Monitor SPL/Leq para Alinhamento de Sistemas de Sonorização (PA)**
 
-[![Version](https://img.shields.io/badge/vers%C3%A3o-1.0.5-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/vers%C3%A3o-1.0.6-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)
@@ -32,6 +32,7 @@ O **PA Analyzer Pro** transforma qualquer PC/Notebook Windows (com microfone ou 
 | 🔊 **Gerador de Sinais Seguro para PA** | Thread WASAPI independente com **Pink Noise (`-3 dB/oct`)**, **P-Noise Periódico** (sincronizado com a FFT, zero *leakage*), **Senoide (`20 Hz–20 kHz`)** e **Sweep Log**, iniciando sempre em `-24 dBFS` com rampas de `50 ms` e limitador em `-0.5 dBFS`. |
 | 💾 **Memória de Traces, Média Espacial & CSV** | Pressione **`Espaço`** para congelar curvas coloridas, calcule **Média Espacial** real em potência linear entre posições da plateia, sobreponha **House Curve PA** e importe/exporte `.csv`. |
 | 🧭 **Assistente PA (Método Aguinaldo Ramos) & Caça-Microfonia** | **Checklist Guiado de 5 Etapas**, calculadoras de **Delay (`3,0 ms/m` + temperatura °C)** e **Sub Cardioide**, comparador A/B de **Polaridade Sub+Top (`0°` vs `180°`)**, diagnóstico de **Buraco no Crossover** e **Parede/Canto (*Boundary Loading*)**, **Uniformidade Frente/Centro/Fundo** e **Caça-Microfonia (`F1..F5`)** com mapeamento direto para o fader **GEQ 31 bandas (ISO 1/3 oitava)**. |
+| 🧪 **Laboratório Acústico Avançado (Paridade Open Sound Meter)** | **Soma/Subtração Vetorial Virtual (`A ± B`)** com delay/ganho/polaridade offline, **Modelador EQ / Crossover Virtual** (3 estágios: Peaking, HPF/LPF 12/24 LR, Shelf), **IR Linear + ETC (`dB`) + Group Delay (`ms`) + Export `.WAV`**, **Projetos `.paproj`**, exportação **`.FRD`** e **API Remota Wi-Fi** (painel web ao vivo para iPad/Android/Celular). |
 | 🔄 **Auto-Update Hot-Swap via GitHub** | Verifica automaticamente novas releases deste repositório e substitui o executável a quente com validação SHA-256 e rollback automático. |
 
 ---

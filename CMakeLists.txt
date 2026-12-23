@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(PAAnalyzer VERSION 1.0.5 LANGUAGES CXX)
+project(PAAnalyzer VERSION 1.0.6 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,6 +30,7 @@ add_library(pa_dsp STATIC
     src/dsp/SplMeter.cpp
     src/dsp/AgcDetector.cpp
     src/dsp/PaAlignmentTools.cpp
+    src/dsp/OsmAnalysisTools.cpp
     src/dsp/filters/WeightingCurves.cpp
 )
 target_include_directories(pa_dsp PUBLIC include)
@@ -80,6 +81,7 @@ qt_add_executable(PAAnalyzer WIN32
     src/main.cpp
     src/core/Configuration.cpp
     src/core/AudioEngine.cpp
+    src/core/RemoteWebServer.cpp
     ${PA_UPDATER_SRC}
     src/core/TraceManager.cpp
     src/ui/Theme.cpp
@@ -90,9 +92,11 @@ qt_add_executable(PAAnalyzer WIN32
     src/ui/DecibelMeterWidget.cpp
     src/ui/AboutUpdateDialog.cpp
     src/ui/PaAlignmentAssistantDialog.cpp
+    src/ui/OsmLabDialog.cpp
     src/ui/SettingsDialog.cpp
     src/ui/MainWindow.cpp
 
+    include/pa_analyzer/core/RemoteWebServer.hpp
     include/pa_analyzer/ui/LevelMeterWidget.hpp
     include/pa_analyzer/ui/SpectrumWidget.hpp
     include/pa_analyzer/ui/SpectrogramWidget.hpp
@@ -100,6 +104,7 @@ qt_add_executable(PAAnalyzer WIN32
     include/pa_analyzer/ui/DecibelMeterWidget.hpp
     include/pa_analyzer/ui/AboutUpdateDialog.hpp
     include/pa_analyzer/ui/PaAlignmentAssistantDialog.hpp
+    include/pa_analyzer/ui/OsmLabDialog.hpp
     include/pa_analyzer/ui/SettingsDialog.hpp
     include/pa_analyzer/ui/MainWindow.hpp
 

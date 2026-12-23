@@ -53,6 +53,7 @@ public:
     bool createSpatialAverage(bool isTransferFunction);
 
     void clearAll() noexcept { traces_.clear(); }
+    void addCustomTrace(MeasurementTrace trace);
     void removeTrace(std::size_t index);
     void toggleTraceVisibility(std::size_t index);
 
@@ -69,10 +70,14 @@ public:
     [[nodiscard]] float evaluateTargetDb(double freqHz) const noexcept;
     bool loadCustomTargetCsv(const std::string& filePath);
 
-    // CSV Export / Import
+    // CSV / FRD Export & Import + Full Project (.paproj JSON) Save/Load
     static bool exportRtaCsv(const std::string& filePath, const dsp::SpectrumFrame& frame, float splOffsetDb, bool calibrated);
     static bool exportTraceCsv(const std::string& filePath, const MeasurementTrace& trace);
+    static bool exportTraceFrd(const std::string& filePath, const MeasurementTrace& trace);
     bool importTraceCsv(const std::string& filePath);
+
+    bool saveProjectJson(const std::string& filePath) const;
+    bool loadProjectJson(const std::string& filePath);
 
 private:
     [[nodiscard]] QColor nextColor() noexcept;

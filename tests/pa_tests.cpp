@@ -8,6 +8,7 @@
 #include "pa_analyzer/dsp/BuiltInFFTEngine.hpp"
 #include "pa_analyzer/dsp/FFTAnalyzer.hpp"
 #include "pa_analyzer/dsp/FractionalOctave.hpp"
+#include "pa_analyzer/dsp/OsmAnalysisTools.hpp"
 #include "pa_analyzer/dsp/PaAlignmentTools.hpp"
 #include "pa_analyzer/dsp/PeakHold.hpp"
 #include "pa_analyzer/dsp/PinkNoiseGenerator.hpp"
@@ -601,6 +602,63 @@ void testPaAlignmentTools() {
           "Coverage Analyzer quantifies Empty-vs-Occupied high-frequency absorption");
 }
 
+void testOsmAnalysisTools() {
+    using namespace pa::dsp;
+
+    // 1. Offline Vector Sum (A + B in-phase == +6.02 dB; polarity-inverted == cancellation!)
+    constexpr std::size_t kBins = 513;
+    constexpr double kBinW = 48000.0 / 1024.0;
+    TraceSpectrumData a{kBinW, std::vector<float>(kBins, -10.0f), std::vector<float>(kBins, 0.0f), std::vector<float>(kBins, 1.0f)};
+    TraceSpectrumData b = a;
+
+    VirtualTraceTransform txId{};
+    const auto sumIn = computeVectorSumOrDiff(a, txId, b, txId, false, 48000.0);
+    check(std::abs(sumIn.magnitudeDb[20] - (-3.979f)) < 0.1f,
+          "OSM Vector Sum (in-phase equal traces) == +6.02 dB", std::to_string(sumIn.magnitudeDb[20]));
+
+    VirtualTraceTransform txInv{};
+    txInv.invertPolarity = true;
+    const auto sumCancel = computeVectorSumOrDiff(a, txId, b, txInv, false, 48000.0);
+    check(sumCancel.magnitudeDb[20] < -100.0f,
+          "OSM Vector Sum (180 deg inverted equal traces) cancels completely");
+
+    // 2. Virtual Peaking EQ (+6 dB @ ~1 kHz) & HPF 24 dB/oct Linkwitz-Riley
+    VirtualTraceTransform txEq{};
+    txEq.eqChain.push_back({VirtualFilterType::Peaking, 1000.0f, 6.0f, 1.4f});
+    const auto eqOut = applyVirtualTransform(a, txEq, 48000.0);
+    const std::size_t bin1k = static_cast<std::size_t>(std::llround(1000.0 / kBinW));
+    check(std::abs(eqOut.magnitudeDb[bin1k] - (-4.0f)) < 0.35f,
+          "OSM Virtual Peaking EQ (+6 dB @ 1 kHz) shifts trace accurately", std::to_string(eqOut.magnitudeDb[bin1k]));
+
+    // 3. Group Delay of pure 5.0 ms linear phase slope must equal 5.0 ms!
+    std::vector<float> linPhaseDeg(kBins, 0.0f);
+    for (std::size_t k = 0; k < kBins; ++k) {
+        const double f = static_cast<double>(k) * kBinW;
+        double deg = std::fmod(-360.0 * f * 0.005, 360.0);
+        if (deg > 180.0) deg -= 360.0;
+        if (deg < -180.0) deg += 360.0;
+        linPhaseDeg[k] = static_cast<float>(deg);
+    }
+    const auto gd = computeGroupDelayMs(linPhaseDeg.data(), kBins, kBinW, 2);
+    check(std::abs(gd[50] - 5.0f) < 0.15f,
+          "OSM Group Delay matches exact 5.0 ms linear phase slope", std::to_string(gd[50]) + " ms");
+
+    // 4. ETC (dB) peaks at 0.0 dB & IR WAV export writes valid RIFF/WAVE file
+    std::vector<float> ir(128, 0.0f);
+    ir[32] = 1.0f;
+    ir[64] = 0.25f;
+    const auto etc = computeEtcDb(ir.data(), ir.size(), -80.0f);
+    check(std::abs(etc[32] - 0.0f) < 0.05f && std::abs(etc[64] - (-12.04f)) < 0.2f,
+          "OSM ETC (dB) places direct arrival at 0.0 dB and -12 dB reflection");
+
+    const std::string wavPath = (std::filesystem::temp_directory_path() / "pa_test_ir.wav").string();
+    const bool wavOk = exportIrWav(wavPath, ir.data(), ir.size(), 48000);
+    check(wavOk && std::filesystem::exists(wavPath) && std::filesystem::file_size(wavPath) == 44 + ir.size() * 2,
+          "OSM IR WAV export creates valid 16-bit PCM RIFF/WAVE file");
+    std::error_code ec;
+    std::filesystem::remove(wavPath, ec);
+}
+
 void testDeviceEnumeration() {
     pa::audio::AudioDeviceManager mgr;
     const auto inputs = mgr.inputDevices();
@@ -711,6 +769,7 @@ int main() {
     testSplAndLeqMeter();
     testAgcDetector();
     testPaAlignmentTools();
+    testOsmAnalysisTools();
     testPeakHold();
     testPinkNoiseSlopeAndWaveforms();
     testWeightingCurves();
