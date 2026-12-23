@@ -51,12 +51,18 @@ struct AppConfiguration {
     float minFreqHz{20.0f};
     float maxFreqHz{20000.0f};
 
-    // Calibrated SPL & Traffic-Light Show Monitoring
+    // Calibrated SPL, Decibel Meter & Configurable Alarm Limits
     bool splCalibrated{false};
+    audio::SplCalibrationMode splCalibrationMode{audio::SplCalibrationMode::UncalibratedDbfs};
     float splOffsetDb{120.0f}; ///< Added to dBFS ONLY when `splCalibrated == true`
     int leqWindowSeconds{60};
-    float splWarnThresholdDb{98.0f};   ///< Traffic-light Amber threshold (dBA SPL or -12 dBFS)
-    float splLimitThresholdDb{103.0f}; ///< Traffic-light Red threshold (dBA SPL or -3 dBFS)
+    int splPrimaryMetric{0};           ///< 0=dBA Fast, 1=dBA Slow, 2=LAeq, 3=dBC Fast, 4=dBC Slow, 5=LCeq, 6=dBZ Fast, 7=Peak C
+    int splHistorySpanSeconds{300};    ///< 60s, 300s (5m), or 900s (15m)
+    bool splVisualAlarmEnabled{true};  ///< Pulsing red visual alarm when active metric >= limit
+    float splWarnThresholdDb{95.0f};   ///< Amber warning threshold in calibrated/estimated dB SPL
+    float splLimitThresholdDb{102.0f}; ///< Red alarm limit in calibrated/estimated dB SPL
+    float splWarnDbfs{-14.0f};         ///< Amber warning threshold when operating in uncalibrated dBFS
+    float splLimitDbfs{-6.0f};         ///< Red alarm limit when operating in uncalibrated dBFS
 
     // Signal Generator (safe initial level!)
     float pinkNoiseGainDb{dsp::PinkNoiseGenerator::kDefaultGainDb};

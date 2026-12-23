@@ -19,6 +19,17 @@ enum class SplTimeConstant {
     Slow  ///< 1000 ms (IEC 61672 S)
 };
 
+enum class SplPrimaryMetric : int {
+    FastA = 0, ///< LAF (dBA Fast 125 ms)
+    SlowA = 1, ///< LAS (dBA Slow 1.0 s)
+    LeqA  = 2, ///< LAeq (Rolling energy average A)
+    FastC = 3, ///< LCF (dBC Fast 125 ms)
+    SlowC = 4, ///< LCS (dBC Slow 1.0 s)
+    LeqC  = 5, ///< LCeq (Rolling energy average C)
+    FastZ = 6, ///< LZF (dBZ Unweighted Fast)
+    PeakC = 7  ///< LCpk (True Peak C-weighted)
+};
+
 struct SplSnapshot {
     bool calibrated{false};
     float calibrationOffsetDb{0.0f};
@@ -39,6 +50,53 @@ struct SplSnapshot {
     float leqC{-140.0f};
     float leqZ{-140.0f};
     int leqWindowSeconds{60};
+};
+
+[[nodiscard]] float evaluateSplMetric(const SplSnapshot& snap, SplPrimaryMetric metric) noexcept;
+
+/// Tracks session MIN / MAX / PEAK, Sub-vs-Vocal balance (dBC - dBA), and user-defined Limit Alarm
+/// with hysteresis exceedance counting and cumulative time-above-limit integration.
+class SplAlarmSessionTracker {
+public:
+    void reset() noexcept;
+
+    /// Updates session stats and alarm state for one UI/measurement interval `dtSec`.
+    void update(const SplSnapshot& snap,
+                SplPrimaryMetric metric,
+                float warnThreshold,
+                float limitThreshold,
+                float dtSec) noexcept;
+
+    void clearAlarmLatch() noexcept { alarmLatched_ = false; }
+
+    [[nodiscard]] bool hasValidReading() const noexcept { return hasReading_; }
+    [[nodiscard]] float currentDb() const noexcept { return currentDb_; }
+    [[nodiscard]] float minDb() const noexcept { return hasReading_ ? minDb_ : -140.0f; }
+    [[nodiscard]] float maxDb() const noexcept { return hasReading_ ? maxDb_ : -140.0f; }
+    [[nodiscard]] float maxPeakDb() const noexcept { return hasReading_ ? maxPeakDb_ : -140.0f; }
+    [[nodiscard]] float cMinusADb() const noexcept { return cMinusADb_; }
+
+    [[nodiscard]] bool isWarningActive() const noexcept { return overWarn_; }
+    [[nodiscard]] bool isLimitExceededNow() const noexcept { return overLimit_; }
+    [[nodiscard]] bool isAlarmLatched() const noexcept { return alarmLatched_; }
+    [[nodiscard]] std::uint32_t exceedanceCount() const noexcept { return exceedanceCount_; }
+    [[nodiscard]] float secondsAboveLimit() const noexcept { return secondsAboveLimit_; }
+
+private:
+    bool hasReading_{false};
+    float currentDb_{-140.0f};
+    float minDb_{200.0f};
+    float maxDb_{-140.0f};
+    float maxPeakDb_{-140.0f};
+    float cMinusADb_{0.0f};
+
+    bool overWarn_{false};
+    bool overLimit_{false};
+    bool alarmLatched_{false};
+    bool exceedanceArmed_{true};
+    float rearmCooldownSec_{0.0f};
+    std::uint32_t exceedanceCount_{0};
+    float secondsAboveLimit_{0.0f};
 };
 
 /// Real-time IEC 61672 time-domain digital SPL & Leq processor.
@@ -71,6 +129,12 @@ public:
     /// Measured unweighted RMS in dBFS (used by 94 / 114 dB SPL 1 kHz calibration wizard).
     [[nodiscard]] float currentUncalibratedSlowZDb() const noexcept {
         return rawSlowZDb_.load(std::memory_order_relaxed);
+    }
+    [[nodiscard]] float currentUncalibratedSlowADb() const noexcept {
+        return rawSlowADb_.load(std::memory_order_relaxed);
+    }
+    [[nodiscard]] float currentUncalibratedSlowCDb() const noexcept {
+        return rawSlowCDb_.load(std::memory_order_relaxed);
     }
 
 private:

@@ -73,6 +73,8 @@ public:
     void requestSplReset() noexcept { resetSplFlag_.store(true, std::memory_order_release); }
     [[nodiscard]] dsp::SplSnapshot splSnapshot() const noexcept { return splMeter_.snapshot(); }
     [[nodiscard]] float currentUncalibratedSlowZDb() const noexcept { return splMeter_.currentUncalibratedSlowZDb(); }
+    [[nodiscard]] float currentUncalibratedSlowADb() const noexcept { return splMeter_.currentUncalibratedSlowADb(); }
+    [[nodiscard]] float currentUncalibratedSlowCDb() const noexcept { return splMeter_.currentUncalibratedSlowCDb(); }
 
     /// Pulls the newest RTA/FFT frame published by the DSP worker (non-blocking).
     bool consumeLatestFrame(dsp::SpectrumFrame& outCopy) noexcept;

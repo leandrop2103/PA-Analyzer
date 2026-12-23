@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(PAAnalyzer VERSION 1.0.4 LANGUAGES CXX)
+project(PAAnalyzer VERSION 1.0.5 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -87,6 +87,7 @@ qt_add_executable(PAAnalyzer WIN32
     src/ui/SpectrumWidget.cpp
     src/ui/SpectrogramWidget.cpp
     src/ui/SplHudWidget.cpp
+    src/ui/DecibelMeterWidget.cpp
     src/ui/AboutUpdateDialog.cpp
     src/ui/PaAlignmentAssistantDialog.cpp
     src/ui/SettingsDialog.cpp
@@ -96,6 +97,7 @@ qt_add_executable(PAAnalyzer WIN32
     include/pa_analyzer/ui/SpectrumWidget.hpp
     include/pa_analyzer/ui/SpectrogramWidget.hpp
     include/pa_analyzer/ui/SplHudWidget.hpp
+    include/pa_analyzer/ui/DecibelMeterWidget.hpp
     include/pa_analyzer/ui/AboutUpdateDialog.hpp
     include/pa_analyzer/ui/PaAlignmentAssistantDialog.hpp
     include/pa_analyzer/ui/SettingsDialog.hpp

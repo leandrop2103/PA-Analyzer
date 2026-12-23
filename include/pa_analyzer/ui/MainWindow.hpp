@@ -11,6 +11,7 @@
 #include <QTimer>
 
 class QComboBox;
+class QDialog;
 class QDoubleSpinBox;
 class QLabel;
 class QPushButton;
@@ -19,6 +20,7 @@ class QWidget;
 
 namespace pa::ui {
 
+class DecibelMeterWidget;
 class GitHubUpdater;
 class LevelMeterWidget;
 class PaAlignmentAssistantDialog;
@@ -62,6 +64,7 @@ private slots:
     void onToggleFeedbackFinder(bool checked);
     void onOpenAlignmentAssistant();
     void onOpenSplCalibration();
+    void onOpenFloatingDecibelMeter();
 
     void onClearPeakHold();
     void onResetGraph();
@@ -77,6 +80,7 @@ private:
     void buildUi();
     void refreshDeviceLists();
     void syncModeVisibility();
+    void syncSplWidgetsConfig();
     void updateCaptureStatusUi(const audio::CaptureStatus& status);
     void updatePinkNoiseStatusUi(bool active, const std::string& msg);
     void updateIntegratedMicWarning();
@@ -134,9 +138,12 @@ private:
     PaAlignmentAssistantDialog* assistantDialog_{nullptr};
     int assistantTickCounter_{0};
 
-    // Plots & Bottom Controls
+    // Plots, Decibel Meter & Bottom Controls
     SpectrumWidget* spectrumWidget_{nullptr};
     SpectrogramWidget* spectrogramWidget_{nullptr};
+    DecibelMeterWidget* decibelMeterWidget_{nullptr};
+    QDialog* floatingDecibelDialog_{nullptr};
+    DecibelMeterWidget* floatingDecibelWidget_{nullptr};
     LevelMeterWidget* levelMeter_{nullptr};
 
     QPushButton* btnStart_{nullptr};

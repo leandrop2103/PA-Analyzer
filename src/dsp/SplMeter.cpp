@@ -265,4 +265,80 @@ SplSnapshot SplMeter::snapshot() const noexcept {
     return snap;
 }
 
+float evaluateSplMetric(const SplSnapshot& snap, SplPrimaryMetric metric) noexcept {
+    switch (metric) {
+    case SplPrimaryMetric::FastA: return snap.fastA;
+    case SplPrimaryMetric::SlowA: return snap.slowA;
+    case SplPrimaryMetric::LeqA:  return snap.leqA;
+    case SplPrimaryMetric::FastC: return snap.fastC;
+    case SplPrimaryMetric::SlowC: return snap.slowC;
+    case SplPrimaryMetric::LeqC:  return snap.leqC;
+    case SplPrimaryMetric::FastZ: return snap.fastZ;
+    case SplPrimaryMetric::PeakC: return snap.peakC;
+    default: return snap.fastA;
+    }
+}
+
+void SplAlarmSessionTracker::reset() noexcept {
+    hasReading_ = false;
+    currentDb_ = -140.0f;
+    minDb_ = 200.0f;
+    maxDb_ = -140.0f;
+    maxPeakDb_ = -140.0f;
+    cMinusADb_ = 0.0f;
+    overWarn_ = false;
+    overLimit_ = false;
+    alarmLatched_ = false;
+    exceedanceArmed_ = true;
+    rearmCooldownSec_ = 0.0f;
+    exceedanceCount_ = 0;
+    secondsAboveLimit_ = 0.0f;
+}
+
+void SplAlarmSessionTracker::update(const SplSnapshot& snap,
+                                    SplPrimaryMetric metric,
+                                    float warnThreshold,
+                                    float limitThreshold,
+                                    float dtSec) noexcept {
+    const float val = evaluateSplMetric(snap, metric);
+    currentDb_ = val;
+    const float effLimit = std::max(warnThreshold + 0.5f, limitThreshold);
+    const float safeDt = std::clamp(dtSec, 0.0f, 1.0f);
+
+    if (val <= -135.0f) {
+        overWarn_ = false;
+        overLimit_ = false;
+        return;
+    }
+
+    hasReading_ = true;
+    minDb_ = std::min(minDb_, val);
+    maxDb_ = std::max(maxDb_, val);
+    const float pk = std::max(snap.peakC, snap.peakZ);
+    if (pk > -135.0f) {
+        maxPeakDb_ = std::max(maxPeakDb_, pk);
+    }
+    if (snap.slowC > -135.0f && snap.slowA > -135.0f) {
+        cMinusADb_ = snap.slowC - snap.slowA;
+    }
+
+    overWarn_ = (val >= warnThreshold);
+    overLimit_ = (val >= effLimit);
+
+    if (overLimit_) {
+        alarmLatched_ = true;
+        secondsAboveLimit_ += safeDt;
+        rearmCooldownSec_ = 1.0f;
+        if (exceedanceArmed_) {
+            ++exceedanceCount_;
+            exceedanceArmed_ = false;
+        }
+    } else if (!exceedanceArmed_ && val <= (effLimit - 1.0f)) {
+        rearmCooldownSec_ -= safeDt;
+        if (rearmCooldownSec_ <= 0.0f) {
+            exceedanceArmed_ = true;
+        }
+    }
+}
+
 } // namespace pa::dsp

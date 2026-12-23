@@ -42,10 +42,19 @@ void loadConfiguration(AppConfiguration& cfg) {
     cfg.maxDb = std::clamp(settings.value("display/maxDb", 0.0f).toFloat(), -40.0f, 20.0f);
 
     cfg.splCalibrated = settings.value("spl/calibrated", false).toBool();
+    const int savedCalMode = settings.value("spl/calibrationMode", cfg.splCalibrated ? 1 : 0).toInt();
+    cfg.splCalibrationMode = cfg.splCalibrated
+        ? (savedCalMode == 2 ? audio::SplCalibrationMode::ExternalReference : audio::SplCalibrationMode::AcousticCalibrator)
+        : audio::SplCalibrationMode::UncalibratedDbfs;
     cfg.splOffsetDb = std::clamp(settings.value("spl/offsetDb", 120.0f).toFloat(), 40.0f, 180.0f);
     cfg.leqWindowSeconds = std::clamp(settings.value("spl/leqWindowSec", 60).toInt(), 5, 900);
-    cfg.splWarnThresholdDb = std::clamp(settings.value("spl/warnThresholdDb", 98.0f).toFloat(), 50.0f, 130.0f);
-    cfg.splLimitThresholdDb = std::clamp(settings.value("spl/limitThresholdDb", 103.0f).toFloat(), 55.0f, 140.0f);
+    cfg.splPrimaryMetric = std::clamp(settings.value("spl/primaryMetric", 0).toInt(), 0, 7);
+    cfg.splHistorySpanSeconds = std::clamp(settings.value("spl/historySpanSec", 300).toInt(), 60, 900);
+    cfg.splVisualAlarmEnabled = settings.value("spl/visualAlarmEnabled", true).toBool();
+    cfg.splWarnThresholdDb = std::clamp(settings.value("spl/warnThresholdDb", 95.0f).toFloat(), 40.0f, 135.0f);
+    cfg.splLimitThresholdDb = std::clamp(settings.value("spl/limitThresholdDb", 102.0f).toFloat(), 45.0f, 140.0f);
+    cfg.splWarnDbfs = std::clamp(settings.value("spl/warnDbfs", -14.0f).toFloat(), -100.0f, -0.5f);
+    cfg.splLimitDbfs = std::clamp(settings.value("spl/limitDbfs", -6.0f).toFloat(), -95.0f, 0.0f);
 
     cfg.pinkNoiseGainDb = std::clamp(
         settings.value("pinkNoise/gainDb", dsp::PinkNoiseGenerator::kDefaultGainDb).toFloat(),
@@ -88,10 +97,16 @@ void saveConfiguration(const AppConfiguration& cfg) {
     settings.setValue("display/maxDb", cfg.maxDb);
 
     settings.setValue("spl/calibrated", cfg.splCalibrated);
+    settings.setValue("spl/calibrationMode", static_cast<int>(cfg.splCalibrationMode));
     settings.setValue("spl/offsetDb", cfg.splOffsetDb);
     settings.setValue("spl/leqWindowSec", cfg.leqWindowSeconds);
+    settings.setValue("spl/primaryMetric", cfg.splPrimaryMetric);
+    settings.setValue("spl/historySpanSec", cfg.splHistorySpanSeconds);
+    settings.setValue("spl/visualAlarmEnabled", cfg.splVisualAlarmEnabled);
     settings.setValue("spl/warnThresholdDb", cfg.splWarnThresholdDb);
     settings.setValue("spl/limitThresholdDb", cfg.splLimitThresholdDb);
+    settings.setValue("spl/warnDbfs", cfg.splWarnDbfs);
+    settings.setValue("spl/limitDbfs", cfg.splLimitDbfs);
 
     settings.setValue("pinkNoise/gainDb", cfg.pinkNoiseGainDb);
     settings.setValue("pinkNoise/waveform", static_cast<int>(cfg.generatorWaveform));

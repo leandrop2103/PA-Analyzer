@@ -6,7 +6,7 @@
 
 **Analisador de Espectro FFT em Tempo Real, RTA, Espectrograma, Função de Transferência Dual-Channel e Monitor SPL/Leq para Alinhamento de Sistemas de Sonorização (PA)**
 
-[![Version](https://img.shields.io/badge/vers%C3%A3o-1.0.4-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/vers%C3%A3o-1.0.5-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)
@@ -28,7 +28,7 @@ O **PA Analyzer Pro** transforma qualquer PC/Notebook Windows (com microfone ou 
 | 🌈 **Espectrograma 2D (Waterfall)** | Mapa térmico `Frequência × Tempo` rolando a 60 FPS e sincronizado com o zoom do RTA para enxergar ressonâncias de sala e *feedbacks* passageiros. |
 | 🔗 **Função de Transferência Dual-Channel $H_1(f)$** | Compara **Canal 1 (Microfone)** vs **Canal 2 (Referência da Mesa/Processador)** em tempo real: **Magnitude (`dB`)**, **Fase (`-180° a +180°`)**, **Coerência (`0–100%`)** com *Coherence Blanking* e mini-janela **Live IR** — funciona inclusive com música ao vivo! |
 | ⏱️ **Auto Delay Finder (GCC-PHAT)** | Calcula em 1 clique o atraso acústico sub-amostra em **milissegundos (`ms`)** e **metros (`m`)**, detecta **polaridade invertida (`-180°`)** e alinha a linha de referência para ajuste preciso de crossover entre **Subwoofer + Top** e **Torres de Delay**. |
-| 🚦 **Monitor SPL Calibrado & Semáforo $\text{L}_{\text{eq}}$** | Filtros digitais IIR **IEC 61672 Classe 1** (**A, C e Z**, `Fast 125 ms` e `Slow 1 s`), `Peak C / Z`, **`LAeq / LCeq`** (`10s`, `1m`, `5m`, `15m`) com alerta visual tipo semáforo e assistente para calibrador acústico (`94 / 114 dB SPL @ 1 kHz`). |
+| 🚦 **Decibelímetro / Sonômetro FOH & Alarme Configurável** | Painel gigante estilo House Mix (integrado ou em **Janela Flutuante**), mostrador em arco, **LIMITE ALARME configurável na tela** com alarme visual piscante e contador de ultrapassagens, `MIN / LAeq / MAX / Peak`, balanço **`dBC − dBA`**, gráfico histórico (`1m/5m/15m`), exportação `.csv`, calibrador `94/114 dB` e sincronização rápida com decibelímetro externo. |
 | 🔊 **Gerador de Sinais Seguro para PA** | Thread WASAPI independente com **Pink Noise (`-3 dB/oct`)**, **P-Noise Periódico** (sincronizado com a FFT, zero *leakage*), **Senoide (`20 Hz–20 kHz`)** e **Sweep Log**, iniciando sempre em `-24 dBFS` com rampas de `50 ms` e limitador em `-0.5 dBFS`. |
 | 💾 **Memória de Traces, Média Espacial & CSV** | Pressione **`Espaço`** para congelar curvas coloridas, calcule **Média Espacial** real em potência linear entre posições da plateia, sobreponha **House Curve PA** e importe/exporte `.csv`. |
 | 🧭 **Assistente PA (Método Aguinaldo Ramos) & Caça-Microfonia** | **Checklist Guiado de 5 Etapas**, calculadoras de **Delay (`3,0 ms/m` + temperatura °C)** e **Sub Cardioide**, comparador A/B de **Polaridade Sub+Top (`0°` vs `180°`)**, diagnóstico de **Buraco no Crossover** e **Parede/Canto (*Boundary Loading*)**, **Uniformidade Frente/Centro/Fundo** e **Caça-Microfonia (`F1..F5`)** com mapeamento direto para o fader **GEQ 31 bandas (ISO 1/3 oitava)**. |

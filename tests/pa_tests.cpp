@@ -320,6 +320,47 @@ void testSplAndLeqMeter() {
     check(std::abs(diffAZ - (-19.14f)) < 0.45f,
           "SplMeter time-domain IIR A-weighting @ 100 Hz == -19.1 dB (IEC 61672 Class 1)",
           std::to_string(diffAZ) + " dB");
+
+    // 4. Verify Decibel Meter Session Stats, C-A Balance & User-Defined Alarm Limit + Hysteresis
+    pa::dsp::SplAlarmSessionTracker tracker;
+    pa::dsp::SplSnapshot sim{};
+    sim.calibrated = true;
+    sim.fastA = 88.0f;
+    sim.slowA = 87.5f;
+    sim.slowC = 97.5f; // C - A = +10.0 dB
+    sim.peakC = 99.0f;
+    tracker.update(sim, pa::dsp::SplPrimaryMetric::FastA, 92.0f, 96.0f, 0.5f);
+    check(tracker.hasValidReading()
+          && !tracker.isWarningActive()
+          && !tracker.isLimitExceededNow()
+          && tracker.exceedanceCount() == 0
+          && std::abs(tracker.cMinusADb() - 10.0f) < 0.05f,
+          "DecibelMeter tracker below user limit: 0 alarm & C-A == +10.0 dB");
+
+    // Cross user-defined limit (96.0 dB) for 2 x 0.5s ticks -> must trigger alarm & count as 1 exceedance!
+    sim.fastA = 98.5f;
+    tracker.update(sim, pa::dsp::SplPrimaryMetric::FastA, 92.0f, 96.0f, 0.5f);
+    tracker.update(sim, pa::dsp::SplPrimaryMetric::FastA, 92.0f, 96.0f, 0.5f);
+    check(tracker.isLimitExceededNow()
+          && tracker.isAlarmLatched()
+          && tracker.exceedanceCount() == 1
+          && std::abs(tracker.secondsAboveLimit() - 1.0f) < 0.05f
+          && std::abs(tracker.minDb() - 88.0f) < 0.05f
+          && std::abs(tracker.maxDb() - 98.5f) < 0.05f,
+          "DecibelMeter triggers alarm at user-defined limit with single-event hysteresis");
+
+    // Drop well below limit for >1.0s to re-arm hysteresis, then spike again -> exceedanceCount becomes 2!
+    sim.fastA = 90.0f;
+    tracker.update(sim, pa::dsp::SplPrimaryMetric::FastA, 92.0f, 96.0f, 0.6f);
+    tracker.update(sim, pa::dsp::SplPrimaryMetric::FastA, 92.0f, 96.0f, 0.6f);
+    sim.fastA = 97.0f;
+    tracker.update(sim, pa::dsp::SplPrimaryMetric::FastA, 92.0f, 96.0f, 0.25f);
+    check(tracker.exceedanceCount() == 2 && tracker.isLimitExceededNow(),
+          "DecibelMeter re-arms after cooldown and counts second limit exceedance");
+
+    tracker.reset();
+    check(!tracker.hasValidReading() && !tracker.isAlarmLatched() && tracker.exceedanceCount() == 0,
+          "DecibelMeter reset clears MIN/MAX, alarm latch, and exceedance counter");
 }
 
 void testPeakHold() {

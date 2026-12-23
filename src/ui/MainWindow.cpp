@@ -3,6 +3,7 @@
 #include "pa_analyzer/core/Version.hpp"
 #include "pa_analyzer/dsp/PaAlignmentTools.hpp"
 #include "pa_analyzer/ui/AboutUpdateDialog.hpp"
+#include "pa_analyzer/ui/DecibelMeterWidget.hpp"
 #include "pa_analyzer/ui/LevelMeterWidget.hpp"
 #include "pa_analyzer/ui/PaAlignmentAssistantDialog.hpp"
 #include "pa_analyzer/ui/SettingsDialog.hpp"
@@ -65,7 +66,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     engine_.setSplCalibration(config_.splCalibrated, config_.splOffsetDb);
     engine_.setLeqWindowSeconds(config_.leqWindowSeconds);
-    splHud_->setThresholds(config_.splWarnThresholdDb, config_.splLimitThresholdDb);
+    syncSplWidgetsConfig();
 
     engine_.setCaptureStatusCallback([this](const audio::CaptureStatus& status) {
         QMetaObject::invokeMethod(this, [this, status]() {
@@ -237,7 +238,10 @@ void MainWindow::buildUi() {
     cbViewMode_ = new QComboBox(modePanel);
     cbViewMode_->addItem(QStringLiteral("Modo: RTA / Espectro"), static_cast<int>(audio::AnalyzerViewMode::RtaSpectrum));
     cbViewMode_->addItem(QStringLiteral("Modo: Transfer Function H1 (Dual-CH)"), static_cast<int>(audio::AnalyzerViewMode::TransferFunction));
-    cbViewMode_->setCurrentIndex(config_.viewMode == audio::AnalyzerViewMode::TransferFunction ? 1 : 0);
+    cbViewMode_->addItem(QStringLiteral("Modo: Decibelímetro (SPL / Alarme)"), static_cast<int>(audio::AnalyzerViewMode::DecibelMeter));
+    if (const int idx = cbViewMode_->findData(static_cast<int>(config_.viewMode)); idx >= 0) {
+        cbViewMode_->setCurrentIndex(idx);
+    }
     modeLayout->addWidget(cbViewMode_);
 
     cbRtaMode_ = new QComboBox(modePanel);
@@ -365,6 +369,11 @@ void MainWindow::buildUi() {
     spectrogramWidget_->setViewRange(config_.minFreqHz, config_.maxFreqHz, config_.minDb, config_.maxDb);
     rootLayout->addWidget(spectrogramWidget_, 1);
 
+    decibelMeterWidget_ = new DecibelMeterWidget(true, central);
+    decibelMeterWidget_->applyConfiguration(config_);
+    decibelMeterWidget_->setVisible(false);
+    rootLayout->addWidget(decibelMeterWidget_, 4);
+
     // ==================================================================
     // 5. Bottom Control Bar
     // ==================================================================
@@ -455,8 +464,38 @@ void MainWindow::buildUi() {
     connect(btnAlignmentAssistant_, &QPushButton::clicked, this, &MainWindow::onOpenAlignmentAssistant);
     connect(btnCaptureTrace_, &QPushButton::clicked, this, &MainWindow::onCaptureTrace);
     connect(btnTracesMenu_, &QPushButton::clicked, this, &MainWindow::onShowTracesMenu);
+    connect(splHud_, &SplHudWidget::openDecibelMeterClicked, this, [this]() {
+        const auto targetMode = (config_.viewMode == audio::AnalyzerViewMode::DecibelMeter)
+            ? audio::AnalyzerViewMode::RtaSpectrum
+            : audio::AnalyzerViewMode::DecibelMeter;
+        if (const int idx = cbViewMode_->findData(static_cast<int>(targetMode)); idx >= 0) {
+            cbViewMode_->setCurrentIndex(idx);
+        }
+    });
     connect(splHud_, &SplHudWidget::calibrateClicked, this, &MainWindow::onOpenSplCalibration);
-    connect(splHud_, &SplHudWidget::resetLeqClicked, this, [this]() { engine_.requestSplReset(); });
+    connect(splHud_, &SplHudWidget::resetLeqClicked, this, [this]() {
+        engine_.requestSplReset();
+        if (decibelMeterWidget_) decibelMeterWidget_->resetSessionStats();
+        if (floatingDecibelWidget_) floatingDecibelWidget_->resetSessionStats();
+    });
+
+    connect(decibelMeterWidget_, &DecibelMeterWidget::calibrateRequested, this, &MainWindow::onOpenSplCalibration);
+    connect(decibelMeterWidget_, &DecibelMeterWidget::resetSessionRequested, this, [this]() {
+        engine_.requestSplReset();
+        if (floatingDecibelWidget_) floatingDecibelWidget_->resetSessionStats();
+    });
+    connect(decibelMeterWidget_, &DecibelMeterWidget::detachWindowRequested, this, &MainWindow::onOpenFloatingDecibelMeter);
+    connect(decibelMeterWidget_, &DecibelMeterWidget::configurationEdited, this, [this](const core::AppConfiguration& edited) {
+        config_.splPrimaryMetric = edited.splPrimaryMetric;
+        config_.splHistorySpanSeconds = edited.splHistorySpanSeconds;
+        config_.splVisualAlarmEnabled = edited.splVisualAlarmEnabled;
+        config_.splWarnThresholdDb = edited.splWarnThresholdDb;
+        config_.splLimitThresholdDb = edited.splLimitThresholdDb;
+        config_.splWarnDbfs = edited.splWarnDbfs;
+        config_.splLimitDbfs = edited.splLimitDbfs;
+        core::saveConfiguration(config_);
+        syncSplWidgetsConfig();
+    });
 
     connect(btnClearPeak_, &QPushButton::clicked, this, &MainWindow::onClearPeakHold);
     connect(btnResetGraph_, &QPushButton::clicked, this, &MainWindow::onResetGraph);
@@ -479,12 +518,39 @@ void MainWindow::buildUi() {
 }
 
 void MainWindow::syncModeVisibility() {
-    const bool isTf = (config_.viewMode == audio::AnalyzerViewMode::TransferFunction);
+    const bool isTf  = (config_.viewMode == audio::AnalyzerViewMode::TransferFunction);
+    const bool isSpl = (config_.viewMode == audio::AnalyzerViewMode::DecibelMeter);
+    const bool isRta = (config_.viewMode == audio::AnalyzerViewMode::RtaSpectrum);
+
     tfControlsBox_->setVisible(isTf);
-    cbWeighting_->setVisible(!isTf);
-    btnSpectrogram_->setVisible(!isTf);
-    spectrogramWidget_->setVisible(!isTf && config_.showSpectrogram);
-    spectrumWidget_->setViewMode(config_.viewMode);
+    cbRtaMode_->setVisible(!isSpl);
+    cbAvgPreset_->setVisible(!isSpl);
+    cbWeighting_->setVisible(isRta);
+    btnSpectrogram_->setVisible(isRta);
+    btnFeedbackFinder_->setVisible(isRta);
+
+    spectrumWidget_->setVisible(!isSpl);
+    spectrogramWidget_->setVisible(isRta && config_.showSpectrogram);
+    if (decibelMeterWidget_) {
+        decibelMeterWidget_->setVisible(isSpl);
+    }
+    if (!isSpl) {
+        spectrumWidget_->setViewMode(config_.viewMode);
+    }
+}
+
+void MainWindow::syncSplWidgetsConfig() {
+    splHud_->setThresholds(config_.splWarnThresholdDb, config_.splLimitThresholdDb,
+                           config_.splWarnDbfs, config_.splLimitDbfs);
+    splHud_->setCalibrationMode(config_.splCalibrationMode);
+    splHud_->setVisualAlarmEnabled(config_.splVisualAlarmEnabled);
+    spectrumWidget_->setSplDisplayCalibration(config_.splCalibrated, config_.splOffsetDb);
+    if (decibelMeterWidget_) {
+        decibelMeterWidget_->applyConfiguration(config_);
+    }
+    if (floatingDecibelWidget_) {
+        floatingDecibelWidget_->applyConfiguration(config_);
+    }
 }
 
 void MainWindow::refreshDeviceLists() {
@@ -880,6 +946,8 @@ void MainWindow::onOpenSplCalibration() {
     SplCalibrationDialog dlg(
         config_,
         [this]() { return engine_.currentUncalibratedSlowZDb(); },
+        [this]() { return engine_.currentUncalibratedSlowADb(); },
+        [this]() { return engine_.currentUncalibratedSlowCDb(); },
         this);
     if (dlg.exec() != QDialog::Accepted) {
         return;
@@ -889,8 +957,49 @@ void MainWindow::onOpenSplCalibration() {
 
     engine_.setSplCalibration(config_.splCalibrated, config_.splOffsetDb);
     engine_.setLeqWindowSeconds(config_.leqWindowSeconds);
-    splHud_->setThresholds(config_.splWarnThresholdDb, config_.splLimitThresholdDb);
-    spectrumWidget_->setSplDisplayCalibration(config_.splCalibrated, config_.splOffsetDb);
+    syncSplWidgetsConfig();
+}
+
+void MainWindow::onOpenFloatingDecibelMeter() {
+    if (!floatingDecibelDialog_) {
+        floatingDecibelDialog_ = new QDialog(this);
+        floatingDecibelDialog_->setWindowTitle(QStringLiteral("Decibelímetro FOH (Janela Destacada) — PA Analyzer Pro"));
+        floatingDecibelDialog_->resize(920, 560);
+        floatingDecibelDialog_->setMinimumSize(680, 430);
+
+        auto* lay = new QVBoxLayout(floatingDecibelDialog_);
+        lay->setContentsMargins(8, 8, 8, 8);
+        floatingDecibelWidget_ = new DecibelMeterWidget(false, floatingDecibelDialog_);
+        floatingDecibelWidget_->applyConfiguration(config_);
+        lay->addWidget(floatingDecibelWidget_, 1);
+
+        connect(floatingDecibelWidget_, &DecibelMeterWidget::calibrateRequested, this, &MainWindow::onOpenSplCalibration);
+        connect(floatingDecibelWidget_, &DecibelMeterWidget::resetSessionRequested, this, [this]() {
+            engine_.requestSplReset();
+            if (decibelMeterWidget_) decibelMeterWidget_->resetSessionStats();
+        });
+        connect(floatingDecibelWidget_, &DecibelMeterWidget::configurationEdited, this, [this](const core::AppConfiguration& edited) {
+            config_.splPrimaryMetric = edited.splPrimaryMetric;
+            config_.splHistorySpanSeconds = edited.splHistorySpanSeconds;
+            config_.splVisualAlarmEnabled = edited.splVisualAlarmEnabled;
+            config_.splWarnThresholdDb = edited.splWarnThresholdDb;
+            config_.splLimitThresholdDb = edited.splLimitThresholdDb;
+            config_.splWarnDbfs = edited.splWarnDbfs;
+            config_.splLimitDbfs = edited.splLimitDbfs;
+            core::saveConfiguration(config_);
+            syncSplWidgetsConfig();
+        });
+    }
+
+    floatingDecibelDialog_->show();
+    floatingDecibelDialog_->raise();
+    floatingDecibelDialog_->activateWindow();
+
+    if (config_.viewMode == audio::AnalyzerViewMode::DecibelMeter) {
+        if (const int idx = cbViewMode_->findData(static_cast<int>(audio::AnalyzerViewMode::RtaSpectrum)); idx >= 0) {
+            cbViewMode_->setCurrentIndex(idx);
+        }
+    }
 }
 
 void MainWindow::onClearPeakHold() {
@@ -1094,7 +1203,16 @@ void MainWindow::onUiTick() {
     const float rmsDb = meters.rmsDbfs.load(std::memory_order_relaxed);
     const bool clip = meters.clipping.load(std::memory_order_relaxed);
     levelMeter_->setLevels(peakDb, rmsDb, clip);
-    splHud_->updateSnapshot(engine_.splSnapshot());
+    const auto splSnap = engine_.splSnapshot();
+    splHud_->updateSnapshot(splSnap);
+    if (!paused_) {
+        if (decibelMeterWidget_) {
+            decibelMeterWidget_->pushSnapshot(splSnap, 0.016f);
+        }
+        if (floatingDecibelWidget_ && floatingDecibelDialog_ && floatingDecibelDialog_->isVisible()) {
+            floatingDecibelWidget_->pushSnapshot(splSnap, 0.016f);
+        }
+    }
 
     if (engine_.isCapturing()) {
         const bool wasAgc = agcDetector_.isSuspected();

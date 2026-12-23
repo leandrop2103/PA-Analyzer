@@ -46,8 +46,15 @@ enum class ReferenceSource {
 };
 
 enum class AnalyzerViewMode {
-    RtaSpectrum = 0,     ///< Single-channel RTA / FFT + optional Spectrograph Waterfall
-    TransferFunction = 1 ///< Dual-channel H1(f) Magnitude + Phase + Coherence + Delay Finder
+    RtaSpectrum = 0,      ///< Single-channel RTA / FFT + optional Spectrograph Waterfall
+    TransferFunction = 1, ///< Dual-channel H1(f) Magnitude + Phase + Coherence + Delay Finder
+    DecibelMeter = 2      ///< Dedicated FOH Big-Display Decibel Meter (SPL / Leq / Time-History / Alarm)
+};
+
+enum class SplCalibrationMode {
+    UncalibratedDbfs = 0,   ///< Uncalibrated digital full-scale (dBFS)
+    AcousticCalibrator = 1, ///< Official IEC 61672 94 / 114 dB SPL @ 1 kHz acoustic calibrator
+    ExternalReference = 2   ///< Matched against an external handheld decibel meter (estimated dB SPL)
 };
 
 struct AudioDeviceInfo {
