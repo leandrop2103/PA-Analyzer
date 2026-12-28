@@ -1,6 +1,7 @@
 #pragma once
 
 #include "pa_analyzer/audio/AudioTypes.hpp"
+#include "pa_analyzer/core/I18n.hpp"
 #include "pa_analyzer/dsp/FractionalOctave.hpp"
 #include "pa_analyzer/dsp/PeakHold.hpp"
 #include "pa_analyzer/dsp/PinkNoiseGenerator.hpp"
@@ -14,6 +15,9 @@
 namespace pa::core {
 
 struct AppConfiguration {
+    // UI Language (defaults to automatic OS language detection)
+    i18n::LanguagePref languagePref{i18n::LanguagePref::SystemAuto};
+
     // Audio I/O
     std::string inputDeviceId;
     std::string outputDeviceId;

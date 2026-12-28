@@ -36,6 +36,9 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
 
+signals:
+    void languageSwitchRequested();
+
 protected:
     void closeEvent(QCloseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
@@ -73,6 +76,7 @@ private slots:
     void onResetGraph();
     void onOpenSettings();
     void onOpenRawAudioDialog();
+    void onShowLanguageMenu();
     void onOpenAbout();
     void onInputDeviceChanged(int index);
     void onOutputDeviceChanged(int index);
@@ -113,6 +117,7 @@ private:
     QSlider* slPinkVol_{nullptr};
     QLabel* lblPinkVol_{nullptr};
     QPushButton* btnRefreshDevs_{nullptr};
+    QPushButton* btnLanguage_{nullptr};
     QPushButton* btnRawAudio_{nullptr};
     QPushButton* btnSettings_{nullptr};
     QPushButton* btnAbout_{nullptr};

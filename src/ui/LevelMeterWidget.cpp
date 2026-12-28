@@ -1,4 +1,5 @@
 #include "pa_analyzer/ui/LevelMeterWidget.hpp"
+#include "pa_analyzer/ui/UiTr.hpp"
 
 #include "pa_analyzer/ui/Theme.hpp"
 
@@ -15,7 +16,7 @@ LevelMeterWidget::LevelMeterWidget(QWidget* parent)
     setMinimumSize(180, 26);
     setMaximumHeight(30);
     setCursor(Qt::PointingHandCursor);
-    setToolTip(QStringLiteral("Nível de entrada bruto em dBFS (clique para limpar alerta de CLIP)"));
+    setToolTip(trUi("Nível de entrada bruto em dBFS (clique para limpar alerta de CLIP)"));
 }
 
 void LevelMeterWidget::setLevels(float peakDbfs, float rmsDbfs, bool clipping) {

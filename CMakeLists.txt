@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(PAAnalyzer VERSION 1.0.8 LANGUAGES CXX)
+project(PAAnalyzer VERSION 1.0.9 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +20,7 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Network)
 # Pure DSP Library (100% cross-platform, zero Qt dependency)
 # ---------------------------------------------------------------------------
 add_library(pa_dsp STATIC
+    src/core/I18n.cpp
     src/dsp/BuiltInFFTEngine.cpp
     src/dsp/WindowFunctions.cpp
     src/dsp/PeakHold.cpp

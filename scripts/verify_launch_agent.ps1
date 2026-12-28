@@ -104,9 +104,10 @@ try {
     $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
     $isoOk = 0
     for ($i = 1; $i -le 3; $i++) {
+        $beforePids = @(Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
         $p = Start-Process -FilePath $IsoExe -WorkingDirectory $IsoDir -PassThru -ErrorAction Stop
         Start-Sleep -Milliseconds ($AliveWaitMs + 500)
-        $qtChild = Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue
+        $qtChild = Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $beforePids }
         if ($p.HasExited -or -not $qtChild) {
             $hex = if ($p.HasExited) { "0x{0:X8}" -f ($p.ExitCode -band 0xFFFFFFFFL) } else { "NO_QT_CHILD" }
             Write-Fail "Isolated Zero-DLL Qt6 PAAnalyzer.exe launch #$i/3 FAILED ($hex)"
@@ -114,9 +115,9 @@ try {
             if ($i -eq 1 -and $ExpectedVersion) {
                 $title = ""
                 for ($w = 0; $w -lt 20; $w++) {
-                    $qtChild = Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue
+                    $qtChild = Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $beforePids }
                     if ($qtChild) {
-                        $t = ($qtChild | Select-Object -First 1).MainWindowTitle
+                        $t = ($qtChild | Sort-Object StartTime -Descending | Select-Object -First 1).MainWindowTitle
                         if ($t) { $title = $t; break }
                     }
                     Start-Sleep -Milliseconds 250
@@ -130,11 +131,38 @@ try {
             $isoOk++
         }
         if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
-        Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 150
+        Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $beforePids } | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 200
     }
     if ($isoOk -eq 3) {
         Write-Pass "Isolated Zero-DLL Qt6 PAAnalyzer.exe: 3/3 launches in empty folder succeeded with zero external DLLs"
+    }
+
+    # Verify live i18n startup in English (en-US) and Spanish (es) via --lang=<tag> forwarded across UAC/stub
+    foreach ($tc in @(
+        @{ Lang = "en"; Needle = "Spectrogram, Transfer Function" },
+        @{ Lang = "es"; Needle = "Función de Transferencia" }
+    )) {
+        $beforePids = @(Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+        $pLang = Start-Process -FilePath $IsoExe -ArgumentList "--lang=$($tc.Lang)" -WorkingDirectory $IsoDir -PassThru -ErrorAction Stop
+        $tFound = ""
+        for ($w = 0; $w -lt 24; $w++) {
+            $qc = Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $beforePids }
+            if ($qc) {
+                $cand = ($qc | Sort-Object StartTime -Descending | Select-Object -First 1).MainWindowTitle
+                if ($cand) { $tFound = $cand; break }
+            }
+            Start-Sleep -Milliseconds 250
+        }
+        if (-not $pLang.HasExited) { Stop-Process -Id $pLang.Id -Force -ErrorAction SilentlyContinue }
+        Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $beforePids } | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 200
+
+        if ($tFound -match [regex]::Escape($tc.Needle)) {
+            Write-Pass "I18n locale ($($tc.Lang)) verified live: '$tFound'"
+        } else {
+            Write-Fail "I18n locale ($($tc.Lang)) title mismatch: got '$tFound'"
+        }
     }
 } finally {
     $env:PATH = $savedPath

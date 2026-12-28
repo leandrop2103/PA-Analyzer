@@ -1,4 +1,5 @@
 #include "pa_analyzer/ui/OsmLabDialog.hpp"
+#include "pa_analyzer/ui/UiTr.hpp"
 
 #include "pa_analyzer/ui/Theme.hpp"
 
@@ -38,8 +39,8 @@ public:
                        double binWidthHz,
                        float minDb = -60.0f,
                        float maxDb = 20.0f,
-                       const QString& labelPrimary = QStringLiteral("Resultado"),
-                       const QString& labelRef = QStringLiteral("Base")) {
+                       const QString& labelPrimary = trUi("Resultado"),
+                       const QString& labelRef = trUi("Base")) {
         mode_ = Mode::FreqCurve;
         title_ = title;
         ref_ = refDb;
@@ -216,7 +217,7 @@ OsmLabDialog::OsmLabDialog(core::TraceManager* traceManager,
     : QDialog(parent)
     , traceManager_(traceManager)
     , webServer_(webServer) {
-    setWindowTitle(QStringLiteral("Laboratório Acústico Avançado (Estilo Open Sound Meter) — PA Analyzer Pro"));
+    setWindowTitle(trUi("Laboratório Acústico Avançado (Estilo Open Sound Meter) — PA Analyzer Pro"));
     resize(920, 620);
     setMinimumSize(780, 520);
 
@@ -235,14 +236,14 @@ OsmLabDialog::OsmLabDialog(core::TraceManager* traceManager,
     buildTimePhaseTab(t3);
     buildRemoteTab(t4);
 
-    tabs_->addTab(t1, QStringLiteral("1. Soma Virtual (A ± B)"));
-    tabs_->addTab(t2, QStringLiteral("2. Modelador EQ / Crossover"));
-    tabs_->addTab(t3, QStringLiteral("3. IR (Linear/ETC) & Group Delay"));
-    tabs_->addTab(t4, QStringLiteral("4. API Remota Wi-Fi (Tablet/Celular)"));
+    tabs_->addTab(t1, trUi("1. Soma Virtual (A ± B)"));
+    tabs_->addTab(t2, trUi("2. Modelador EQ / Crossover"));
+    tabs_->addTab(t3, trUi("3. IR (Linear/ETC) & Group Delay"));
+    tabs_->addTab(t4, trUi("4. API Remota Wi-Fi (Tablet/Celular)"));
     root->addWidget(tabs_, 1);
 
     auto* bot = new QHBoxLayout();
-    auto* btnClose = new QPushButton(QStringLiteral("Fechar"), this);
+    auto* btnClose = new QPushButton(trUi("Fechar"), this);
     connect(btnClose, &QPushButton::clicked, this, &QDialog::hide);
     bot->addStretch(1);
     bot->addWidget(btnClose);
@@ -261,27 +262,27 @@ void OsmLabDialog::buildMathTab(QWidget* tab) {
     cbTraceA_ = new QComboBox(ctrl);
     cbTraceB_ = new QComboBox(ctrl);
     cbMathOp_ = new QComboBox(ctrl);
-    cbMathOp_->addItem(QStringLiteral("Soma Vetorial (A + B)"), 0);
-    cbMathOp_->addItem(QStringLiteral("Subtração Vetorial (A − B)"), 1);
+    cbMathOp_->addItem(trUi("Soma Vetorial (A + B)"), 0);
+    cbMathOp_->addItem(trUi("Subtração Vetorial (A − B)"), 1);
 
     spDelayA_ = new QDoubleSpinBox(ctrl); spDelayA_->setRange(-250.0, 250.0); spDelayA_->setDecimals(2); spDelayA_->setSuffix(QStringLiteral(" ms"));
     spGainA_  = new QDoubleSpinBox(ctrl); spGainA_->setRange(-36.0, 36.0); spGainA_->setDecimals(1); spGainA_->setSuffix(QStringLiteral(" dB"));
-    chkInvA_  = new QCheckBox(QStringLiteral("Inverter 180°"), ctrl);
+    chkInvA_  = new QCheckBox(trUi("Inverter 180°"), ctrl);
 
     spDelayB_ = new QDoubleSpinBox(ctrl); spDelayB_->setRange(-250.0, 250.0); spDelayB_->setDecimals(2); spDelayB_->setSuffix(QStringLiteral(" ms"));
     spGainB_  = new QDoubleSpinBox(ctrl); spGainB_->setRange(-36.0, 36.0); spGainB_->setDecimals(1); spGainB_->setSuffix(QStringLiteral(" dB"));
-    chkInvB_  = new QCheckBox(QStringLiteral("Inverter 180°"), ctrl);
+    chkInvB_  = new QCheckBox(trUi("Inverter 180°"), ctrl);
 
-    auto* btnSave = new QPushButton(QStringLiteral("Salvar Soma como Trace"), ctrl);
+    auto* btnSave = new QPushButton(trUi("Salvar Soma como Trace"), ctrl);
     btnSave->setObjectName(QStringLiteral("btnStart"));
 
-    g->addWidget(new QLabel(QStringLiteral("Trace A:"), ctrl), 0, 0);
+    g->addWidget(new QLabel(trUi("Trace A:"), ctrl), 0, 0);
     g->addWidget(cbTraceA_, 0, 1);
     g->addWidget(spDelayA_, 0, 2);
     g->addWidget(spGainA_, 0, 3);
     g->addWidget(chkInvA_, 0, 4);
 
-    g->addWidget(new QLabel(QStringLiteral("Trace B:"), ctrl), 1, 0);
+    g->addWidget(new QLabel(trUi("Trace B:"), ctrl), 1, 0);
     g->addWidget(cbTraceB_, 1, 1);
     g->addWidget(spDelayB_, 1, 2);
     g->addWidget(spGainB_, 1, 3);
@@ -314,9 +315,9 @@ void OsmLabDialog::buildEqTab(QWidget* tab) {
     auto* g = new QGridLayout(ctrl);
 
     cbEqTrace_ = new QComboBox(ctrl);
-    auto* btnSaveEq = new QPushButton(QStringLiteral("Aplicar & Salvar Trace EQ"), ctrl);
+    auto* btnSaveEq = new QPushButton(trUi("Aplicar & Salvar Trace EQ"), ctrl);
     btnSaveEq->setObjectName(QStringLiteral("btnStart"));
-    g->addWidget(new QLabel(QStringLiteral("Trace Base:"), ctrl), 0, 0);
+    g->addWidget(new QLabel(trUi("Trace Base:"), ctrl), 0, 0);
     g->addWidget(cbEqTrace_, 0, 1, 1, 2);
     g->addWidget(btnSaveEq, 0, 3, 1, 2);
 
@@ -324,7 +325,7 @@ void OsmLabDialog::buildEqTab(QWidget* tab) {
     for (int i = 0; i < 3; ++i) {
         auto& st = eqStages_[static_cast<std::size_t>(i)];
         st.type = new QComboBox(ctrl);
-        st.type->addItem(QStringLiteral("Desligado"), static_cast<int>(dsp::VirtualFilterType::Off));
+        st.type->addItem(trUi("Desligado"), static_cast<int>(dsp::VirtualFilterType::Off));
         st.type->addItem(QStringLiteral("Peaking EQ"), static_cast<int>(dsp::VirtualFilterType::Peaking));
         st.type->addItem(QStringLiteral("HPF 12 dB/oct"), static_cast<int>(dsp::VirtualFilterType::HighPass12));
         st.type->addItem(QStringLiteral("HPF 24 dB/oct LR"), static_cast<int>(dsp::VirtualFilterType::HighPass24LR));
@@ -351,7 +352,7 @@ void OsmLabDialog::buildEqTab(QWidget* tab) {
         st.q->setValue(1.40);
         st.q->setPrefix(QStringLiteral("Q "));
 
-        g->addWidget(new QLabel(QStringLiteral("Filtro %1:").arg(i + 1), ctrl), i + 1, 0);
+        g->addWidget(new QLabel(trUi("Filtro %1:").arg(i + 1), ctrl), i + 1, 0);
         g->addWidget(st.type, i + 1, 1);
         g->addWidget(st.freq, i + 1, 2);
         g->addWidget(st.gain, i + 1, 3);
@@ -374,15 +375,15 @@ void OsmLabDialog::buildEqTab(QWidget* tab) {
 void OsmLabDialog::buildTimePhaseTab(QWidget* tab) {
     auto* lay = new QVBoxLayout(tab);
     auto* row = new QHBoxLayout();
-    row->addWidget(new QLabel(QStringLiteral("Visualização Avançada:"), tab));
+    row->addWidget(new QLabel(trUi("Visualização Avançada:"), tab));
 
     cbTimeViewMode_ = new QComboBox(tab);
-    cbTimeViewMode_->addItem(QStringLiteral("Energy Time Curve — ETC (dB) [Reflexões / Eco]"), 0);
-    cbTimeViewMode_->addItem(QStringLiteral("Impulse Response — Linear (-1 a +1)"), 1);
-    cbTimeViewMode_->addItem(QStringLiteral("Group Delay (ms) — Derivada da Fase"), 2);
+    cbTimeViewMode_->addItem(trUi("Energy Time Curve — ETC (dB) [Reflexões / Eco]"), 0);
+    cbTimeViewMode_->addItem(trUi("Impulse Response — Linear (-1 a +1)"), 1);
+    cbTimeViewMode_->addItem(trUi("Group Delay (ms) — Derivada da Fase"), 2);
     row->addWidget(cbTimeViewMode_, 1);
 
-    auto* btnWav = new QPushButton(QStringLiteral("Exportar IR (.WAV)"), tab);
+    auto* btnWav = new QPushButton(trUi("Exportar IR (.WAV)"), tab);
     btnWav->setObjectName(QStringLiteral("btnStart"));
     row->addWidget(btnWav);
     lay->addLayout(row);
@@ -404,10 +405,10 @@ void OsmLabDialog::buildRemoteTab(QWidget* tab) {
     cl->setSpacing(10);
 
     cl->addWidget(new QLabel(
-        QStringLiteral("<b>API Remota Wi-Fi — Monitoramento Ao Vivo em Tablet / Celular (iPad, Android, Notebook)</b>"),
+        trUi("<b>API Remota Wi-Fi — Monitoramento Ao Vivo em Tablet / Celular (iPad, Android, Notebook)</b>"),
         card));
     auto* info = new QLabel(
-        QStringLiteral("Inicie o servidor abaixo e abra o endereço mostrado no navegador do seu tablet ou celular "
+        trUi("Inicie o servidor abaixo e abra o endereço mostrado no navegador do seu tablet ou celular "
                        "conectado à mesma rede Wi-Fi para ver o <b>Decibelímetro/Alarme</b> e o <b>RTA</b> em tempo real "
                        "e acionar comandos remotos (<i>Capturar Trace</i>, <i>Zerar Peak</i>, <i>Zerar Leq</i>)."),
         card);
@@ -416,11 +417,11 @@ void OsmLabDialog::buildRemoteTab(QWidget* tab) {
     cl->addWidget(info);
 
     auto* ctrlRow = new QHBoxLayout();
-    ctrlRow->addWidget(new QLabel(QStringLiteral("Porta HTTP:"), card));
+    ctrlRow->addWidget(new QLabel(trUi("Porta HTTP:"), card));
     spServerPort_ = new QSpinBox(card);
     spServerPort_->setRange(1024, 65535);
     spServerPort_->setValue(8088);
-    btnToggleServer_ = new QPushButton(QStringLiteral("Iniciar Servidor Remoto"), card);
+    btnToggleServer_ = new QPushButton(trUi("Iniciar Servidor Remoto"), card);
     btnToggleServer_->setObjectName(QStringLiteral("btnStart"));
     ctrlRow->addWidget(spServerPort_);
     ctrlRow->addWidget(btnToggleServer_);
@@ -484,7 +485,7 @@ void OsmLabDialog::recomputeMathPreview() {
     const auto b = extractTraceData(cbTraceB_->currentIndex());
     if (a.magnitudeDb.size() < 2 || b.magnitudeDb.size() < 2) {
         mathPlot_->setFreqCurves(
-            QStringLiteral("Capture pelo menos 2 Traces [Espaço] no gráfico principal para somar/subtrair virtualmente"),
+            trUi("Capture pelo menos 2 Traces [Espaço] no gráfico principal para somar/subtrair virtualmente"),
             {}, {}, {}, 11.71875);
         return;
     }
@@ -495,8 +496,8 @@ void OsmLabDialog::recomputeMathPreview() {
     lastMathResult_ = dsp::computeVectorSumOrDiff(a, txA, b, txB, sub, 48000.0);
 
     mathPlot_->setFreqCurves(
-        sub ? QStringLiteral("Subtração Vetorial Prevista (A − B) — Cinza: A | Amarelo: B | Verde: Resultado")
-            : QStringLiteral("Soma Vetorial Prevista (A + B) — Cinza: A | Amarelo: B | Verde: Soma"),
+        sub ? trUi("Subtração Vetorial Prevista (A − B) — Cinza: A | Amarelo: B | Verde: Resultado")
+            : trUi("Soma Vetorial Prevista (A + B) — Cinza: A | Amarelo: B | Verde: Soma"),
         a.magnitudeDb, lastMathResult_.magnitudeDb, b.magnitudeDb, a.binWidthHz, -50.0f, 20.0f);
 }
 
@@ -522,7 +523,7 @@ void OsmLabDialog::recomputeEqPreview() {
     const auto base = extractTraceData(cbEqTrace_->currentIndex());
     if (base.magnitudeDb.size() < 2) {
         eqPlot_->setFreqCurves(
-            QStringLiteral("Capture um Trace [Espaço] para modelar filtros EQ / Crossover virtuais"),
+            trUi("Capture um Trace [Espaço] para modelar filtros EQ / Crossover virtuais"),
             {}, {}, {}, 11.71875);
         return;
     }
@@ -539,7 +540,7 @@ void OsmLabDialog::recomputeEqPreview() {
 
     lastEqResult_ = dsp::applyVirtualTransform(base, tx, 48000.0);
     eqPlot_->setFreqCurves(
-        QStringLiteral("Modelador EQ / Crossover — Cinza: Original | Verde: Com Filtros Virtuais"),
+        trUi("Modelador EQ / Crossover — Cinza: Original | Verde: Com Filtros Virtuais"),
         base.magnitudeDb, lastEqResult_.magnitudeDb, {}, base.binWidthHz, -50.0f, 20.0f);
 }
 
@@ -571,33 +572,33 @@ void OsmLabDialog::updateLiveTransferFrame(const dsp::TransferFunctionFrame& tfF
     if (mode == 0) {
         const auto etc = dsp::computeEtcDb(tfFrame.liveIr.data(), tfFrame.liveIr.size(), -70.0f);
         timePlot_->setTimeSeries(OsmPreviewPlot::Mode::EtcDb,
-                                 QStringLiteral("Energy Time Curve (ETC dB) — Reflexões e Eco da Sala"),
+                                 trUi("Energy Time Curve (ETC dB) — Reflexões e Eco da Sala"),
                                  etc, spanMs, -70.0f, 2.0f);
     } else if (mode == 1) {
         std::vector<float> lin(tfFrame.liveIr.begin(), tfFrame.liveIr.end());
         timePlot_->setTimeSeries(OsmPreviewPlot::Mode::IrLinear,
-                                 QStringLiteral("Impulse Response Linear (IR) — Polaridade & Chegada Direta"),
+                                 trUi("Impulse Response Linear (IR) — Polaridade & Chegada Direta"),
                                  lin, spanMs, -1.05f, 1.05f);
     } else {
         const auto gd = dsp::computeGroupDelayMs(tfFrame.phaseDeg.data(), tfFrame.numBins, tfFrame.binWidthHz, 3);
-        timePlot_->setGroupDelayCurve(QStringLiteral("Group Delay (ms) — Derivada da Fase"),
+        timePlot_->setGroupDelayCurve(trUi("Group Delay (ms) — Derivada da Fase"),
                                       gd, tfFrame.binWidthHz, -10.0f, 40.0f);
     }
 }
 
 void OsmLabDialog::onExportIrWav() {
     if (!hasTfFrame_) {
-        QMessageBox::information(this, QStringLiteral("Exportar IR (.WAV)"),
-                                 QStringLiteral("Ative o modo Transfer Function H1 (Dual-CH) com sinal para capturar a Impulse Response primeiro."));
+        QMessageBox::information(this, trUi("Exportar IR (.WAV)"),
+                                 trUi("Ative o modo Transfer Function H1 (Dual-CH) com sinal para capturar a Impulse Response primeiro."));
         return;
     }
-    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exportar Impulse Response (.wav)"),
+    const QString path = QFileDialog::getSaveFileName(this, trUi("Exportar Impulse Response (.wav)"),
                                                       QStringLiteral("impulse_response.wav"),
-                                                      QStringLiteral("Áudio WAV (*.wav)"));
+                                                      trUi("Áudio WAV (*.wav)"));
     if (path.isEmpty()) return;
     if (!dsp::exportIrWav(path.toStdString(), lastTfFrame_.liveIr.data(),
                           lastTfFrame_.liveIr.size(), static_cast<std::uint32_t>(lastTfFrame_.sampleRate))) {
-        QMessageBox::warning(this, QStringLiteral("Erro ao Exportar"), QStringLiteral("Falha ao gravar arquivo .WAV."));
+        QMessageBox::warning(this, trUi("Erro ao Exportar"), trUi("Falha ao gravar arquivo .WAV."));
     }
 }
 
@@ -608,8 +609,8 @@ void OsmLabDialog::onToggleWebServer() {
     } else {
         const auto port = static_cast<std::uint16_t>(spServerPort_->value());
         if (!webServer_->startServer(port)) {
-            QMessageBox::warning(this, QStringLiteral("Servidor Remoto"),
-                                 QStringLiteral("Não foi possível abrir a porta %1. Tente outra porta (ex.: 8090).").arg(port));
+            QMessageBox::warning(this, trUi("Servidor Remoto"),
+                                 trUi("Não foi possível abrir a porta %1. Tente outra porta (ex.: 8090).").arg(port));
         }
     }
     updateServerStatus();
@@ -618,15 +619,15 @@ void OsmLabDialog::onToggleWebServer() {
 void OsmLabDialog::updateServerStatus() {
     if (!webServer_ || !lblServerStatus_) return;
     if (webServer_->isRunning()) {
-        btnToggleServer_->setText(QStringLiteral("Parar Servidor Remoto"));
+        btnToggleServer_->setText(trUi("Parar Servidor Remoto"));
         btnToggleServer_->setObjectName(QStringLiteral("btnStop"));
-        lblServerStatus_->setText(QStringLiteral("<span style='color:#00E676; font-weight:bold;'>● SERVIDOR ATIVO</span> — Abra no navegador do seu tablet/celular:"));
+        lblServerStatus_->setText(trUi("<span style='color:#00E676; font-weight:bold;'>● SERVIDOR ATIVO</span> — Abra no navegador do seu tablet/celular:"));
         lblServerUrls_->setText(webServer_->localUrls().join(QStringLiteral("   |   ")));
-        lblServerRequests_->setText(QStringLiteral("Requisições atendidas: %1").arg(webServer_->servedRequests()));
+        lblServerRequests_->setText(trUi("Requisições atendidas: %1").arg(webServer_->servedRequests()));
     } else {
-        btnToggleServer_->setText(QStringLiteral("Iniciar Servidor Remoto"));
+        btnToggleServer_->setText(trUi("Iniciar Servidor Remoto"));
         btnToggleServer_->setObjectName(QStringLiteral("btnStart"));
-        lblServerStatus_->setText(QStringLiteral("<span style='color:#9FB0C7;'>● Servidor parado</span>"));
+        lblServerStatus_->setText(trUi("<span style='color:#9FB0C7;'>● Servidor parado</span>"));
         lblServerUrls_->setText(QStringLiteral("—"));
         lblServerRequests_->setText(QStringLiteral(""));
     }

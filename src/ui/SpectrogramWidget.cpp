@@ -1,4 +1,5 @@
 #include "pa_analyzer/ui/SpectrogramWidget.hpp"
+#include "pa_analyzer/ui/UiTr.hpp"
 
 #include "pa_analyzer/ui/Theme.hpp"
 
@@ -195,7 +196,7 @@ void SpectrogramWidget::paintEvent(QPaintEvent*) {
     p.setPen(theme::kTextSecondary);
     p.drawText(4, plot.top(), kMarginLeft - 18, 16, Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("0s"));
     p.drawText(plot.left(), plot.bottom() + 2, plot.width(), 15, Qt::AlignCenter,
-               QStringLiteral("ESPECTROGRAMA (TEMPO ↓  |  ESCALA DE CORES SINCRONIZADA COM O RTA)"));
+               trUi("ESPECTROGRAMA (TEMPO ↓  |  ESCALA DE CORES SINCRONIZADA COM O RTA)"));
 }
 
 } // namespace pa::ui

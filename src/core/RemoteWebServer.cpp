@@ -148,14 +148,14 @@ QByteArray RemoteWebServer::buildStateJson() const {
 
 QByteArray RemoteWebServer::buildDashboardHtml() const {
     return R"HTML(<!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>PA Analyzer Pro — Monitor Remoto Wi-Fi</title>
+<title>PA Analyzer Pro — Wi-Fi Remote Monitor</title>
 <style>
   body { margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:#090d14; color:#e6edf7; }
-  header { padding:12px 16px; background:#0f1623; border-bottom:1px solid #1f2e44; display:flex; justify-content:space-between; align-items:center; }
+  header { padding:12px 16px; background:#0f1623; border-bottom:1px solid #1f2e44; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   .pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:#1c2a3f; color:#81d4fa; }
   .pill.live { background:#0e2e1f; color:#00e676; border:1px solid #00e67655; }
   .pill.alarm { background:#4b0f1e; color:#ff8a80; border:1px solid #ff1744; animation:pulse .6s infinite alternate; }
@@ -170,26 +170,54 @@ QByteArray RemoteWebServer::buildDashboardHtml() const {
   .wrap { padding:0 16px 12px; }
   .btns { display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 16px; }
   button { background:#18324a; color:#c8ecff; border:1px solid #29b6f6; border-radius:8px; padding:10px 14px; font-weight:700; cursor:pointer; }
+  button.lang { padding:4px 8px; font-size:11px; }
   button:active { transform:scale(.97); }
 </style>
 </head>
 <body>
 <header>
   <div><strong>PA Analyzer Pro</strong> <span id="ver" style="color:#7890ad;font-size:12px;"></span></div>
-  <div id="status" class="pill">Conectando...</div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <button class="lang" onclick="setLang('en')">EN</button>
+    <button class="lang" onclick="setLang('es')">ES</button>
+    <button class="lang" onclick="setLang('pt')">PT</button>
+    <div id="status" class="pill">...</div>
+  </div>
 </header>
 <div class="grid">
-  <div class="card"><div class="lbl">Nível Principal (<span id="unit">dBFS</span>)</div><div id="mainDb" class="big">—</div><div id="limTxt" style="font-size:12px;color:#9fb2cc;margin-top:4px;"></div></div>
+  <div class="card"><div class="lbl"><span id="t_main">Primary Level</span> (<span id="unit">dBFS</span>)</div><div id="mainDb" class="big">—</div><div id="limTxt" style="font-size:12px;color:#9fb2cc;margin-top:4px;"></div></div>
   <div class="card"><div class="lbl">LAeq / dBC Slow</div><div id="leq" class="val">—</div><div id="fastC" style="font-size:12px;color:#80cbc4;margin-top:4px;"></div></div>
-  <div class="card"><div class="lbl">Frequência Dominante</div><div id="dom" class="val">—</div><div id="exc" style="font-size:12px;color:#ffab91;margin-top:4px;"></div></div>
+  <div class="card"><div class="lbl" id="t_dom">Dominant Frequency</div><div id="dom" class="val">—</div><div id="exc" style="font-size:12px;color:#ffab91;margin-top:4px;"></div></div>
 </div>
 <div class="wrap"><canvas id="rta" width="900" height="240"></canvas></div>
 <div class="btns">
-  <button onclick="act('capture_trace')">Capturar Trace</button>
-  <button onclick="act('reset_peak')">Zerar Peak Hold</button>
-  <button onclick="act('reset_leq')">Zerar Leq / Alarme</button>
+  <button id="b_trace" onclick="act('capture_trace')">Capture Trace</button>
+  <button id="b_peak" onclick="act('reset_peak')">Clear Peak Hold</button>
+  <button id="b_leq" onclick="act('reset_leq')">Reset Leq / Alarm</button>
 </div>
 <script>
+const I18N = {
+  en: { main:'Primary Level', dom:'Dominant Frequency', trace:'Capture Trace', peak:'Clear Peak Hold', leq:'Reset Leq / Alarm', lim:'Limit: ', exc:'Over Limit: ', live:'LIVE ', stop:'STOPPED', alarm:'ALARM LIMIT!', off:'Offline' },
+  es: { main:'Nivel Principal', dom:'Frecuencia Dominante', trace:'Capturar Trazo', peak:'Limpiar Peak Hold', leq:'Reiniciar Leq / Alarma', lim:'Límite: ', exc:'Superaciones: ', live:'EN VIVO ', stop:'DETENIDO', alarm:'¡LÍMITE ALARMA!', off:'Sin conexión' },
+  pt: { main:'Nível Principal', dom:'Frequência Dominante', trace:'Capturar Trace', peak:'Zerar Peak Hold', leq:'Zerar Leq / Alarme', lim:'Limite: ', exc:'Ultrapassagens: ', live:'AO VIVO ', stop:'PARADO', alarm:'ALARME LIMITE!', off:'Sem conexão' }
+};
+function detectLang(){
+  const n = (navigator.language || 'en').toLowerCase();
+  if(n.startsWith('pt')) return 'pt';
+  if(n.startsWith('es')) return 'es';
+  return 'en';
+}
+let curLang = detectLang();
+function setLang(l){ curLang = l; applyStatic(); }
+function applyStatic(){
+  const d = I18N[curLang];
+  document.getElementById('t_main').textContent = d.main;
+  document.getElementById('t_dom').textContent = d.dom;
+  document.getElementById('b_trace').textContent = d.trace;
+  document.getElementById('b_peak').textContent = d.peak;
+  document.getElementById('b_leq').textContent = d.leq;
+}
+applyStatic();
 function fmt(v){ return (v <= -130) ? "—" : v.toFixed(1); }
 async function act(name){ await fetch('/api/action/' + name, {method:'POST'}); }
 function draw(freqs, dbs){
@@ -211,6 +239,7 @@ function draw(freqs, dbs){
   ctx.stroke();
 }
 async function poll(){
+  const d = I18N[curLang];
   try {
     const r = await fetch('/api/state', {cache:'no-store'});
     const s = await r.json();
@@ -220,16 +249,16 @@ async function poll(){
     m.textContent = fmt(s.primaryDb);
     m.className = s.alarmActive ? 'big alarm' : 'big';
     const st = document.getElementById('status');
-    st.textContent = s.alarmActive ? 'ALARME LIMITE!' : (s.capturing ? ('AO VIVO ' + (s.sampleRate/1000) + ' kHz') : 'PARADO');
+    st.textContent = s.alarmActive ? d.alarm : (s.capturing ? (d.live + (s.sampleRate/1000) + ' kHz') : d.stop);
     st.className = s.alarmActive ? 'pill alarm' : (s.capturing ? 'pill live' : 'pill');
-    document.getElementById('limTxt').textContent = 'Limite: ' + s.alarmLimitDb.toFixed(1) + ' ' + s.unit;
+    document.getElementById('limTxt').textContent = d.lim + s.alarmLimitDb.toFixed(1) + ' ' + s.unit;
     document.getElementById('leq').textContent = fmt(s.leqA) + ' ' + s.unit;
     document.getElementById('fastC').textContent = 'dBC: ' + fmt(s.fastC) + ' | Peak C: ' + fmt(s.peakC);
     document.getElementById('dom').textContent = s.dominantFreqHz > 1 ? (s.dominantFreqHz.toFixed(0) + ' Hz') : '—';
-    document.getElementById('exc').textContent = 'Ultrapassagens: ' + s.exceedanceCount + '×';
+    document.getElementById('exc').textContent = d.exc + s.exceedanceCount + '×';
     draw(s.freqs, s.dbs);
   } catch(e) {
-    document.getElementById('status').textContent = 'Sem conexão';
+    document.getElementById('status').textContent = d.off;
   }
 }
 setInterval(poll, 220);

@@ -1,6 +1,7 @@
 #include "pa_analyzer/ui/SpectrumWidget.hpp"
 
 #include "pa_analyzer/ui/Theme.hpp"
+#include "pa_analyzer/ui/UiTr.hpp"
 
 #include <QLinearGradient>
 #include <QMouseEvent>
@@ -532,7 +533,7 @@ void SpectrumWidget::mouseMoveEvent(QMouseEvent* event) {
             const float mag = sampleArrayAtFreq(tfFrame_.magnitudeDb.data(), tfFrame_.numBins, tfFrame_.binWidthHz, f * 0.995, f * 1.005, false);
             const float ph  = sampleArrayAtFreq(tfFrame_.phaseDeg.data(), tfFrame_.numBins, tfFrame_.binWidthHz, f * 0.995, f * 1.005, false);
             const float coh = sampleArrayAtFreq(tfFrame_.coherence.data(), tfFrame_.numBins, tfFrame_.binWidthHz, f * 0.995, f * 1.005, false);
-            emit cursorMoved(QStringLiteral("Cursor: %1  |  Mag %2 dB  |  Fase %3°  |  Coh %4%")
+            emit cursorMoved(trUi("Cursor: %1  |  Mag %2 dB  |  Fase %3°  |  Coh %4%")
                                  .arg(formatFreqDetailed(f))
                                  .arg(mag, 0, 'f', 1)
                                  .arg(ph, 0, 'f', 0)
@@ -544,14 +545,14 @@ void SpectrumWidget::mouseMoveEvent(QMouseEvent* event) {
             const float db = hasFrame_
                 ? (sampleArrayAtFreq(frame_.currentDb.data(), frame_.numBins, frame_.binWidthHz, f * 0.995, f * 1.005, true) + offset)
                 : static_cast<float>(yToVal(cursorPos_.y(), viewMinDb_ + offset, viewMaxDb_ + offset, full));
-            emit cursorMoved(QStringLiteral("Cursor: %1  |  %2 %3")
+            emit cursorMoved(trUi("Cursor: %1  |  %2 %3")
                                  .arg(formatFreqDetailed(f))
                                  .arg(db, 0, 'f', 1)
                                  .arg(unit),
                              true);
         }
     } else {
-        emit cursorMoved(QStringLiteral("Cursor: — Hz  |  —"), false);
+        emit cursorMoved(trUi("Cursor: — Hz  |  —"), false);
     }
 
     update();
@@ -559,7 +560,7 @@ void SpectrumWidget::mouseMoveEvent(QMouseEvent* event) {
 
 void SpectrumWidget::leaveEvent(QEvent*) {
     cursorInside_ = false;
-    emit cursorMoved(QStringLiteral("Cursor: — Hz  |  —"), false);
+    emit cursorMoved(trUi("Cursor: — Hz  |  —"), false);
     update();
 }
 
@@ -578,8 +579,7 @@ void SpectrumWidget::paintRtaMode(QPainter& p, const QRect& plot) {
     int legendX = plot.left() + 8;
     p.setPen(theme::kSpectrumLine);
     p.drawText(legendX, 4, 155, 18, Qt::AlignLeft | Qt::AlignVCenter,
-               QStringLiteral("● %1").arg(QString::fromUtf8(dsp::rtaModeName(rtaMode_).data(),
-                                                            static_cast<qsizetype>(dsp::rtaModeName(rtaMode_).size()))));
+               QStringLiteral("● %1").arg(trUi(dsp::rtaModeName(rtaMode_))));
     legendX += 165;
     if (showPeakHold_) {
         p.setPen(theme::kPeakHoldLine);
@@ -599,7 +599,7 @@ void SpectrumWidget::paintRtaMode(QPainter& p, const QRect& plot) {
 
     if (hasFrame_ && frame_.dominantLevelDb > -120.0f) {
         p.setPen(theme::kTextPrimary);
-        const QString domText = QStringLiteral("Pico: %1 @ %2 %3   |   FFT %4   |   %5 kHz")
+        const QString domText = trUi("Pico: %1 @ %2 %3   |   FFT %4   |   %5 kHz")
             .arg(formatFreqDetailed(frame_.dominantFreqHz))
             .arg(frame_.dominantLevelDb + dispOffset, 0, 'f', 1)
             .arg(unit)
@@ -811,9 +811,9 @@ void SpectrumWidget::paintRtaMode(QPainter& p, const QRect& plot) {
             const float peakDb = sampleArrayAtFreq(frame_.peakHoldDb.data(), frame_.numBins, frame_.binWidthHz, f * 0.995, f * 1.005, true) + dispOffset;
 
             const QString tip = showPeakHold_
-                ? QStringLiteral("%1\nAtual: %2 %3\nPeak: %4 %3")
+                ? trUi("%1\nAtual: %2 %3\nPeak: %4 %3")
                       .arg(formatFreqDetailed(f)).arg(liveDb, 0, 'f', 1).arg(unit).arg(peakDb, 0, 'f', 1)
-                : QStringLiteral("%1\nAtual: %2 %3")
+                : trUi("%1\nAtual: %2 %3")
                       .arg(formatFreqDetailed(f)).arg(liveDb, 0, 'f', 1).arg(unit);
 
             QFont tipFont = font();
@@ -834,7 +834,7 @@ void SpectrumWidget::paintRtaMode(QPainter& p, const QRect& plot) {
     } else {
         p.setPen(theme::kTextSecondary);
         p.drawText(plot, Qt::AlignCenter,
-                   QStringLiteral("Clique em \"Iniciar Captura\" (Tecla Espaço captura Trace / memória de medição)"));
+                   trUi("Clique em \"Iniciar Captura\" (Tecla Espaço captura Trace / memória de medição)"));
     }
 
     p.restore();
@@ -847,22 +847,22 @@ void SpectrumWidget::paintTransferMode(QPainter& p, const QRect& magPlot, const 
     p.setFont(hudFont);
 
     p.setPen(theme::kSpectrumLine);
-    p.drawText(magPlot.left() + 8, 4, 155, 18, Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("● Magnitude H1 (dB)"));
+    p.drawText(magPlot.left() + 8, 4, 155, 18, Qt::AlignLeft | Qt::AlignVCenter, trUi("● Magnitude H1 (dB)"));
     p.setPen(QColor("#F06292"));
-    p.drawText(magPlot.left() + 150, 4, 130, 18, Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("● Coerência (%)"));
+    p.drawText(magPlot.left() + 150, 4, 130, 18, Qt::AlignLeft | Qt::AlignVCenter, trUi("● Coerência (%)"));
     p.setPen(QColor("#00E676"));
-    p.drawText(magPlot.left() + 275, 4, 110, 18, Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("● Fase (°)"));
+    p.drawText(magPlot.left() + 275, 4, 110, 18, Qt::AlignLeft | Qt::AlignVCenter, trUi("● Fase (°)"));
 
     if (hasTfFrame_) {
         const auto& de = tfFrame_.delayEstimate;
         const QString delayHud = de.valid
-            ? QStringLiteral("Delay Total: %1 ms (%2 m)  |  Residual: %3 ms  |  Comp: %4 ms  |  Pol: %5")
+            ? trUi("Delay Total: %1 ms (%2 m)  |  Residual: %3 ms  |  Comp: %4 ms  |  Pol: %5")
                   .arg(de.totalDelayMs, 0, 'f', 2)
                   .arg(de.distanceMeters, 0, 'f', 2)
                   .arg(de.residualDelayMs, 0, 'f', 2)
                   .arg(tfFrame_.compensatedDelayMs, 0, 'f', 2)
-                  .arg(de.polarityInverted ? QStringLiteral("INVERTIDA (-180°)") : QStringLiteral("Normal (+0°)"))
-            : QStringLiteral("Compensação Ref: %1 ms  |  Aguardando sinal correlacionado nos 2 canais...")
+                  .arg(de.polarityInverted ? trUi("INVERTIDA (-180°)") : trUi("Normal (+0°)"))
+            : trUi("Compensação Ref: %1 ms  |  Aguardando sinal correlacionado nos 2 canais...")
                   .arg(tfFrame_.compensatedDelayMs, 0, 'f', 2);
 
         p.setPen(de.valid ? theme::kAccentGreen : theme::kTextSecondary);
@@ -872,8 +872,8 @@ void SpectrumWidget::paintTransferMode(QPainter& p, const QRect& magPlot, const 
     if (!hasTfFrame_) {
         p.setPen(theme::kTextSecondary);
         p.drawText(magPlot, Qt::AlignCenter,
-                   QStringLiteral("Modo Função de Transferência H1(f): conecte Medição (Mic) + Referência (Mesa ou Loopback Gerador) e inicie a captura"));
-        p.drawText(phasePlot, Qt::AlignCenter, QStringLiteral("Fase (-180° a +180°) com Coherence Blanking"));
+                   trUi("Modo Função de Transferência H1(f): conecte Medição (Mic) + Referência (Mesa ou Loopback Gerador) e inicie a captura"));
+        p.drawText(phasePlot, Qt::AlignCenter, trUi("Fase (-180° a +180°) com Coherence Blanking"));
         return;
     }
 
@@ -1039,7 +1039,7 @@ void SpectrumWidget::paintTransferMode(QPainter& p, const QRect& magPlot, const 
         const float ph  = sampleArrayAtFreq(tfFrame_.phaseDeg.data(), tfFrame_.numBins, tfFrame_.binWidthHz, f * 0.995, f * 1.005, false);
         const float coh = sampleArrayAtFreq(tfFrame_.coherence.data(), tfFrame_.numBins, tfFrame_.binWidthHz, f * 0.995, f * 1.005, false);
 
-        const QString tip = QStringLiteral("%1\nMag: %2%3 dB\nFase: %4°\nCoerência: %5%")
+        const QString tip = trUi("%1\nMag: %2%3 dB\nFase: %4°\nCoerência: %5%")
             .arg(formatFreqDetailed(f))
             .arg(mag >= 0.0f ? "+" : "")
             .arg(mag, 0, 'f', 1)
@@ -1090,7 +1090,7 @@ void SpectrumWidget::paintEvent(QPaintEvent*) {
         f.setPointSizeF(9.5);
         p.setFont(f);
         p.setPen(QColor("#FFF3CC"));
-        p.drawText(badge, Qt::AlignCenter, QStringLiteral("ANÁLISE PAUSADA"));
+        p.drawText(badge, Qt::AlignCenter, trUi("ANÁLISE PAUSADA"));
     }
 }
 

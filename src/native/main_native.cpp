@@ -19,6 +19,7 @@
 #include "pa_analyzer/audio/AudioInput.hpp"
 #include "pa_analyzer/audio/AudioOutput.hpp"
 #include "pa_analyzer/core/HotSwapUpdater.hpp"
+#include "pa_analyzer/core/I18n.hpp"
 #include "pa_analyzer/core/LockFreeRingBuffer.hpp"
 #include "pa_analyzer/core/TripleBuffer.hpp"
 #include "pa_analyzer/core/Version.hpp"
@@ -108,6 +109,10 @@ std::wstring utf8ToWide(const std::string& s) {
     std::wstring w(static_cast<std::size_t>(n - 1), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, w.data(), n);
     return w;
+}
+
+std::wstring trW(std::string_view ptKey) {
+    return utf8ToWide(pa::core::i18n::trStr(ptKey));
 }
 
 std::wstring formatFreqShort(double hz) {
@@ -1135,29 +1140,29 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SendMessageW(gApp.cbIn, WM_SETFONT, reinterpret_cast<WPARAM>(gApp.fontSmall), TRUE);
         SendMessageW(gApp.cbOut, WM_SETFONT, reinterpret_cast<WPARAM>(gApp.fontSmall), TRUE);
 
-        gApp.btnPink = mkBtn(L"GERAR PINK NOISE", ID_BTN_PINK);
-        gApp.btnStopPink = mkBtn(L"Parar Pink", ID_BTN_STOP_PINK);
+        gApp.btnPink = mkBtn(trW("GERAR PINK NOISE").c_str(), ID_BTN_PINK);
+        gApp.btnStopPink = mkBtn(trW("Parar Pink").c_str(), ID_BTN_STOP_PINK);
         EnableWindow(gApp.btnStopPink, FALSE);
-        gApp.lblPinkVol = CreateWindowW(L"STATIC", L"Nível: -24.0 dBFS", WS_CHILD | WS_VISIBLE,
+        gApp.lblPinkVol = CreateWindowW(L"STATIC", L"Level: -24.0 dBFS", WS_CHILD | WS_VISIBLE,
                                         0, 0, 120, 18, hwnd, reinterpret_cast<HMENU>(ID_LBL_PINK_VOL), nullptr, nullptr);
         SendMessageW(gApp.lblPinkVol, WM_SETFONT, reinterpret_cast<WPARAM>(gApp.fontSmall), TRUE);
         gApp.slPinkVol = CreateWindowW(TRACKBAR_CLASSW, nullptr, WS_CHILD | WS_VISIBLE | TBS_HORZ | TBS_NOTICKS,
                                        0, 0, 120, 24, hwnd, reinterpret_cast<HMENU>(ID_SL_PINK_VOL), nullptr, nullptr);
         SendMessageW(gApp.slPinkVol, TBM_SETRANGE, TRUE, MAKELPARAM(-120, -1));
         SendMessageW(gApp.slPinkVol, TBM_SETPOS, TRUE, static_cast<LPARAM>(gApp.cfg.pinkGainDb * 2));
-        gApp.btnSettings = mkBtn(L"Configurações", ID_BTN_SETTINGS);
-        gApp.btnAbout = mkBtn(L"Sobre", ID_BTN_ABOUT);
+        gApp.btnSettings = mkBtn(trW("Configurações").c_str(), ID_BTN_SETTINGS);
+        gApp.btnAbout = mkBtn(trW("Sobre").c_str(), ID_BTN_ABOUT);
 
-        gApp.btnStart = mkBtn(L"Iniciar Captura", ID_BTN_START);
-        gApp.btnStop = mkBtn(L"Parar", ID_BTN_STOP);
+        gApp.btnStart = mkBtn(trW("Iniciar Captura").c_str(), ID_BTN_START);
+        gApp.btnStop = mkBtn(trW("Parar").c_str(), ID_BTN_STOP);
         EnableWindow(gApp.btnStop, FALSE);
-        gApp.btnPause = mkBtn(L"Pausar Análise", ID_BTN_PAUSE);
+        gApp.btnPause = mkBtn(trW("Pausar Análise").c_str(), ID_BTN_PAUSE);
         EnableWindow(gApp.btnPause, FALSE);
-        gApp.btnClearPeak = mkBtn(L"Limpar Peak Hold", ID_BTN_CLEAR_PEAK);
-        gApp.btnReset = mkBtn(L"Resetar Gráfico", ID_BTN_RESET);
+        gApp.btnClearPeak = mkBtn(trW("Limpar Peak Hold").c_str(), ID_BTN_CLEAR_PEAK);
+        gApp.btnReset = mkBtn(trW("Resetar Gráfico").c_str(), ID_BTN_RESET);
         gApp.btnZoomIn = mkBtn(L"Zoom +", ID_BTN_ZOOM_IN);
         gApp.btnZoomOut = mkBtn(L"Zoom -", ID_BTN_ZOOM_OUT);
-        gApp.btnFit = mkBtn(L"Ajustar", ID_BTN_FIT);
+        gApp.btnFit = mkBtn(trW("Ajustar").c_str(), ID_BTN_FIT);
 
         // Register Direct2D plot child window
         WNDCLASSW pwc{};
@@ -1201,7 +1206,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         if (wp == 999) {
             const bool active = (lp != 0);
-            SetWindowTextW(gApp.btnPink, active ? L"PINK NOISE ATIVO" : L"GERAR PINK NOISE");
+            SetWindowTextW(gApp.btnPink, trW(active ? "PINK NOISE ATIVO" : "GERAR PINK NOISE").c_str());
             EnableWindow(gApp.btnStopPink, active);
             InvalidateRect(gApp.btnPink, nullptr, FALSE);
         } else {
@@ -1258,8 +1263,11 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (reinterpret_cast<HWND>(lp) == gApp.slPinkVol) {
             const int pos = static_cast<int>(SendMessageW(gApp.slPinkVol, TBM_GETPOS, 0, 0));
             gApp.cfg.pinkGainDb = static_cast<float>(pos) * 0.5f;
-            wchar_t lbl[48]{};
-            swprintf_s(lbl, L"Nível: %.1f dBFS", gApp.cfg.pinkGainDb);
+            wchar_t lbl[64]{};
+            const auto lang = pa::core::i18n::activeLanguage();
+            const wchar_t* prefix = (lang == pa::core::i18n::ActiveLanguage::EnUS) ? L"Level"
+                                  : (lang == pa::core::i18n::ActiveLanguage::Es ? L"Nivel" : L"Nível");
+            swprintf_s(lbl, L"%s: %.1f dBFS", prefix, gApp.cfg.pinkGainDb);
             SetWindowTextW(gApp.lblPinkVol, lbl);
             gApp.engine.setPinkGainDb(gApp.cfg.pinkGainDb);
         }
@@ -1268,7 +1276,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         switch (LOWORD(wp)) {
         case ID_BTN_START:
             gApp.paused = false;
-            SetWindowTextW(gApp.btnPause, L"Pausar Análise");
+            SetWindowTextW(gApp.btnPause, trW("Pausar Análise").c_str());
             if (gApp.engine.startCapture(gApp.cfg)) {
                 EnableWindow(gApp.btnStart, FALSE);
                 EnableWindow(gApp.btnStop, TRUE);
@@ -1278,14 +1286,14 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case ID_BTN_STOP:
             gApp.engine.stopCapture();
             gApp.paused = false;
-            SetWindowTextW(gApp.btnPause, L"Pausar Análise");
+            SetWindowTextW(gApp.btnPause, trW("Pausar Análise").c_str());
             EnableWindow(gApp.btnStart, TRUE);
             EnableWindow(gApp.btnStop, FALSE);
             EnableWindow(gApp.btnPause, FALSE);
             break;
         case ID_BTN_PAUSE:
             gApp.paused = !gApp.paused;
-            SetWindowTextW(gApp.btnPause, gApp.paused ? L"Continuar Análise" : L"Pausar Análise");
+            SetWindowTextW(gApp.btnPause, trW(gApp.paused ? "Continuar Análise" : "Pausar Análise").c_str());
             InvalidateRect(gApp.btnPause, nullptr, FALSE);
             InvalidateRect(gApp.hPlot, nullptr, FALSE);
             break;
@@ -1390,8 +1398,18 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 } // namespace
 
-int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
+int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int /*nCmdShow*/) {
     pa::core::HotSwapUpdater::cleanupStaleFiles();
+    {
+        DWORD langPref = 0;
+        DWORD cb = sizeof(langPref);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\PAAnalyzer\\PAAnalyzer\\ui", L"languagePref",
+                         RRF_RT_REG_DWORD, nullptr, &langPref, &cb) == ERROR_SUCCESS && langPref <= 3) {
+            pa::core::i18n::setLanguagePreference(static_cast<pa::core::i18n::LanguagePref>(langPref));
+        } else {
+            pa::core::i18n::setLanguagePreference(pa::core::i18n::LanguagePref::SystemAuto);
+        }
+    }
     INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_BAR_CLASSES};
     InitCommonControlsEx(&icc);
 
@@ -1422,7 +1440,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
     RegisterClassExW(&wc);
 
     const std::wstring winTitle = L"PA Analyzer Pro v" + utf8ToWide(pa::core::kAppVersion)
-                                + L" (Nativo Zero-DLL) — Análise de Espectro & Alinhamento de PA";
+                                + trW(" (Nativo Zero-DLL) — Análise de Espectro & Alinhamento de PA");
     HWND hwnd = CreateWindowExW(
         0, L"PAAnalyzerNativeMain",
         winTitle.c_str(),

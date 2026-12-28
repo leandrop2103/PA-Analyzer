@@ -1,4 +1,5 @@
 #include "pa_analyzer/ui/DecibelMeterWidget.hpp"
+#include "pa_analyzer/ui/UiTr.hpp"
 
 #include "pa_analyzer/ui/Theme.hpp"
 
@@ -33,12 +34,12 @@ QString metricDisplayName(dsp::SplPrimaryMetric m) {
     switch (m) {
     case dsp::SplPrimaryMetric::FastA: return QStringLiteral("dBA Fast (LAF)");
     case dsp::SplPrimaryMetric::SlowA: return QStringLiteral("dBA Slow (LAS)");
-    case dsp::SplPrimaryMetric::LeqA:  return QStringLiteral("LAeq (Média A)");
+    case dsp::SplPrimaryMetric::LeqA:  return trUi("LAeq (Média A)");
     case dsp::SplPrimaryMetric::FastC: return QStringLiteral("dBC Fast (LCF)");
     case dsp::SplPrimaryMetric::SlowC: return QStringLiteral("dBC Slow (LCS)");
-    case dsp::SplPrimaryMetric::LeqC:  return QStringLiteral("LCeq (Média C)");
+    case dsp::SplPrimaryMetric::LeqC:  return trUi("LCeq (Média C)");
     case dsp::SplPrimaryMetric::FastZ: return QStringLiteral("dBZ Fast (Linear)");
-    case dsp::SplPrimaryMetric::PeakC: return QStringLiteral("Pico C (LCpk)");
+    case dsp::SplPrimaryMetric::PeakC: return trUi("Pico C (LCpk)");
     default: return QStringLiteral("dBA Fast");
     }
 }
@@ -137,7 +138,7 @@ protected:
                 const float diff = curVal - alarmLim;
                 const QString unit = snap.calibrated ? QStringLiteral("dB SPL") : QStringLiteral("dBFS");
                 p.drawText(bannerRect, Qt::AlignCenter,
-                           QStringLiteral("🚨 ALARME DE DECIBÉIS: LIMITE DE %1 %2 ULTRAPASSADO! (+%3 dB acima  |  %4× no evento)")
+                           trUi("🚨 ALARME DE DECIBÉIS: LIMITE DE %1 %2 ULTRAPASSADO! (+%3 dB acima  |  %4× no evento)")
                                .arg(alarmLim, 0, 'f', 1)
                                .arg(unit)
                                .arg(diff, 0, 'f', 1)
@@ -154,7 +155,7 @@ protected:
                 p.setPen(QColor("#FFCCBC"));
                 const QString unit = snap.calibrated ? QStringLiteral("dB SPL") : QStringLiteral("dBFS");
                 p.drawText(bannerRect, Qt::AlignCenter,
-                           QStringLiteral("⚠ Histórico de Alarme: o limite de %1 %2 foi ultrapassado %3× (tempo acima: %4  |  Máx: %5 %2)")
+                           trUi("⚠ Histórico de Alarme: o limite de %1 %2 foi ultrapassado %3× (tempo acima: %4  |  Máx: %5 %2)")
                                .arg(alarmLim, 0, 'f', 1)
                                .arg(unit)
                                .arg(trk.exceedanceCount())
@@ -209,9 +210,9 @@ private:
 
         const bool isEst = (snap.calibrated && owner_->cfg_.splCalibrationMode == audio::SplCalibrationMode::ExternalReference);
         const QString calLabel = !snap.calibrated
-            ? QStringLiteral("● MODO dBFS (SEM CALIBRAÇÃO)")
-            : (isEst ? QStringLiteral("● SPL ESTIMADO (REF. EXTERNA)")
-                     : QStringLiteral("● SPL CALIBRADO OFICIAL (IEC)"));
+            ? trUi("● MODO dBFS (SEM CALIBRAÇÃO)")
+            : (isEst ? trUi("● SPL ESTIMADO (REF. EXTERNA)")
+                     : trUi("● SPL CALIBRADO OFICIAL (IEC)"));
         p.setPen(!snap.calibrated ? QColor("#FFD54F") : (isEst ? QColor("#4DD0E1") : QColor("#00E676")));
         p.drawText(box.adjusted(12, 8, -12, 0), Qt::AlignTop | Qt::AlignLeft, calLabel);
 
@@ -317,7 +318,7 @@ private:
         p.setPen(QColor("#9FB0C7"));
         const QString unitShort = snap.calibrated ? QStringLiteral("dB") : QStringLiteral("dBFS");
         p.drawText(box.adjusted(10, 0, -10, -7), Qt::AlignBottom | Qt::AlignHCenter,
-                   QStringLiteral("Atenção: %1 %3   |   LIMITE ALARME: %2 %3")
+                   trUi("Atenção: %1 %3   |   LIMITE ALARME: %2 %3")
                        .arg(warnLim, 0, 'f', 1)
                        .arg(alarmLim, 0, 'f', 1)
                        .arg(unitShort));
@@ -350,16 +351,16 @@ private:
             QColor col;
         };
         const std::array<StatTile, 4> tiles{{
-            {QStringLiteral("MÍNIMO"),
+            {trUi("MÍNIMO"),
              QStringLiteral("%1 %2").arg(formatDbValue(trk.minDb()), unit),
              QColor("#81D4FA")},
             {QStringLiteral("LAeq (%1)").arg(leqSpan),
              QStringLiteral("%1 %2").arg(formatDbValue(snap.leqA), unit),
              QColor("#69F0AE")},
-            {QStringLiteral("MÁXIMO"),
+            {trUi("MÁXIMO"),
              QStringLiteral("%1 %2").arg(formatDbValue(trk.maxDb()), unit),
              (trk.hasValidReading() && trk.maxDb() >= alarmLim) ? QColor("#FF5252") : QColor("#FFD54F")},
-            {QStringLiteral("ACIMA LIMITE"),
+            {trUi("ACIMA LIMITE"),
              QStringLiteral("%1× (%2)").arg(trk.exceedanceCount()).arg(formatDurationMmSs(trk.secondsAboveLimit())),
              trk.exceedanceCount() > 0 ? QColor("#FF8A80") : QColor("#9FB0C7")}
         }};
@@ -397,17 +398,17 @@ private:
             QColor color;
         };
         const std::array<WeightRow, 3> rows{{
-            {QStringLiteral("Pond. A (Voz/Ouvido)"),
+            {trUi("Pond. A (Voz/Ouvido)"),
              QStringLiteral("Fast: %1").arg(formatDbValue(snap.fastA)),
              QStringLiteral("Slow: %1").arg(formatDbValue(snap.slowA)),
              QStringLiteral("LAeq: %1").arg(formatDbValue(snap.leqA)),
              QColor("#4FC3F7")},
-            {QStringLiteral("Pond. C (PA + Sub)"),
+            {trUi("Pond. C (PA + Sub)"),
              QStringLiteral("Fast: %1").arg(formatDbValue(snap.fastC)),
              QStringLiteral("Slow: %1").arg(formatDbValue(snap.slowC)),
              QStringLiteral("LCeq: %1").arg(formatDbValue(snap.leqC)),
              QColor("#80CBC4")},
-            {QStringLiteral("Linear Z & Picos"),
+            {trUi("Linear Z & Picos"),
              QStringLiteral("Fast Z: %1").arg(formatDbValue(snap.fastZ)),
              QStringLiteral("Peak C: %1").arg(formatDbValue(snap.peakC)),
              QStringLiteral("Peak Z: %1").arg(formatDbValue(snap.peakZ)),
@@ -446,17 +447,17 @@ private:
             p.drawRoundedRect(balRect, 5, 5);
 
             const float diffCA = trk.cMinusADb();
-            QString verdict = QStringLiteral("Aguardando áudio...");
+            QString verdict = trUi("Aguardando áudio...");
             QColor vCol("#8CA0BC");
             if (trk.hasValidReading()) {
                 if (diffCA > 16.0f) {
-                    verdict = QStringLiteral("dBC − dBA = +%1 dB  (⚠ Subgrave elevado sobre a voz)").arg(diffCA, 0, 'f', 1);
+                    verdict = trUi("dBC − dBA = +%1 dB  (⚠ Subgrave elevado sobre a voz)").arg(diffCA, 0, 'f', 1);
                     vCol = QColor("#FFD54F");
                 } else if (diffCA >= 5.0f) {
-                    verdict = QStringLiteral("dBC − dBA = +%1 dB  (✔ Equilíbrio Subgrave × Voz ideal)").arg(diffCA, 0, 'f', 1);
+                    verdict = trUi("dBC − dBA = +%1 dB  (✔ Equilíbrio Subgrave × Voz ideal)").arg(diffCA, 0, 'f', 1);
                     vCol = QColor("#00E676");
                 } else {
-                    verdict = QStringLiteral("dBC − dBA = %1%2 dB  (Predominância vocal / pouco subgrave)")
+                    verdict = trUi("dBC − dBA = %1%2 dB  (Predominância vocal / pouco subgrave)")
                         .arg(diffCA >= 0.0f ? QStringLiteral("+") : QString())
                         .arg(diffCA, 0, 'f', 1);
                     vCol = QColor("#4DD0E1");
@@ -465,7 +466,7 @@ private:
             p.setFont(rowFont);
             p.setPen(vCol);
             p.drawText(balRect.adjusted(10, 0, -10, 0), Qt::AlignVCenter | Qt::AlignLeft,
-                       QStringLiteral("Balanço Grave × Voz:  %1").arg(verdict));
+                       trUi("Balanço Grave × Voz:  %1").arg(verdict));
         }
     }
 
@@ -488,7 +489,7 @@ private:
         p.setFont(headFont);
         p.setPen(QColor("#9FB0C7"));
         p.drawText(box.adjusted(12, 5, -12, 0), Qt::AlignTop | Qt::AlignLeft,
-                   QStringLiteral("Histórico de Decibéis no Tempo (últimos %1)   —   ● %2   ● LAeq   ● dBC Slow")
+                   trUi("Histórico de Decibéis no Tempo (últimos %1)   —   ● %2   ● LAeq   ● dBC Slow")
                        .arg(spanSec >= 60 ? QStringLiteral("%1 min").arg(spanSec / 60) : QStringLiteral("%1 s").arg(spanSec),
                             metricDisplayName(metric)));
 
@@ -537,7 +538,7 @@ private:
         p.setPen(QColor("#FF8A80"));
         p.drawText(QRectF(plot.left() + 6, std::max<double>(plot.top() + 1, yLim - 15.0), 170, 14),
                    Qt::AlignLeft | Qt::AlignVCenter,
-                   QStringLiteral("LIMITE: %1 %2").arg(alarmLim, 0, 'f', 1).arg(unit));
+                   trUi("LIMITE: %1 %2").arg(alarmLim, 0, 'f', 1).arg(unit));
 
         // Plot time-history curves
         const auto& hist = owner_->history_;
@@ -582,7 +583,7 @@ private:
         } else {
             p.setPen(QColor("#60748E"));
             p.drawText(plot, Qt::AlignCenter,
-                       QStringLiteral("Inicie a captura de áudio para gravar o gráfico histórico de decibéis em tempo real"));
+                       trUi("Inicie a captura de áudio para gravar o gráfico histórico de decibéis em tempo real"));
         }
 
         p.restore();
@@ -599,7 +600,7 @@ private:
                    spanSec >= 120 ? QStringLiteral("-%1:%2").arg((spanSec / 2) / 60).arg((spanSec / 2) % 60, 2, 10, QLatin1Char('0'))
                                   : QStringLiteral("-30 s"));
         p.drawText(QRect(plot.right() - 60, plot.bottom() + 2, 60, 14), Qt::AlignRight | Qt::AlignVCenter,
-                   QStringLiteral("Agora"));
+                   trUi("Agora"));
     }
 
     DecibelMeterWidget* owner_{nullptr};
@@ -622,26 +623,26 @@ DecibelMeterWidget::DecibelMeterWidget(bool showDetachButton, QWidget* parent)
     cl->setContentsMargins(10, 6, 10, 6);
     cl->setSpacing(8);
 
-    cl->addWidget(new QLabel(QStringLiteral("Medida:"), ctrlBar));
+    cl->addWidget(new QLabel(trUi("Medida:"), ctrlBar));
     cbMetric_ = new QComboBox(ctrlBar);
     cbMetric_->addItem(QStringLiteral("dBA Fast (LAF 125ms)"), static_cast<int>(dsp::SplPrimaryMetric::FastA));
     cbMetric_->addItem(QStringLiteral("dBA Slow (LAS 1.0s)"),  static_cast<int>(dsp::SplPrimaryMetric::SlowA));
-    cbMetric_->addItem(QStringLiteral("LAeq (Média A)"),       static_cast<int>(dsp::SplPrimaryMetric::LeqA));
+    cbMetric_->addItem(trUi("LAeq (Média A)"),       static_cast<int>(dsp::SplPrimaryMetric::LeqA));
     cbMetric_->addItem(QStringLiteral("dBC Fast (LCF 125ms)"), static_cast<int>(dsp::SplPrimaryMetric::FastC));
     cbMetric_->addItem(QStringLiteral("dBC Slow (LCS 1.0s)"),  static_cast<int>(dsp::SplPrimaryMetric::SlowC));
-    cbMetric_->addItem(QStringLiteral("LCeq (Média Graves)"),  static_cast<int>(dsp::SplPrimaryMetric::LeqC));
+    cbMetric_->addItem(trUi("LCeq (Média Graves)"),  static_cast<int>(dsp::SplPrimaryMetric::LeqC));
     cbMetric_->addItem(QStringLiteral("dBZ Fast (Linear)"),    static_cast<int>(dsp::SplPrimaryMetric::FastZ));
-    cbMetric_->addItem(QStringLiteral("Pico C (LCpk)"),        static_cast<int>(dsp::SplPrimaryMetric::PeakC));
+    cbMetric_->addItem(trUi("Pico C (LCpk)"),        static_cast<int>(dsp::SplPrimaryMetric::PeakC));
     cl->addWidget(cbMetric_);
 
-    cl->addWidget(new QLabel(QStringLiteral("Atenção:"), ctrlBar));
+    cl->addWidget(new QLabel(trUi("Atenção:"), ctrlBar));
     spWarnLimit_ = new QDoubleSpinBox(ctrlBar);
     spWarnLimit_->setDecimals(1);
     spWarnLimit_->setSingleStep(1.0);
-    spWarnLimit_->setToolTip(QStringLiteral("Nível em que o mostrador entra na faixa amarela de atenção"));
+    spWarnLimit_->setToolTip(trUi("Nível em que o mostrador entra na faixa amarela de atenção"));
     cl->addWidget(spWarnLimit_);
 
-    auto* lblLim = new QLabel(QStringLiteral("LIMITE ALARME:"), ctrlBar);
+    auto* lblLim = new QLabel(trUi("LIMITE ALARME:"), ctrlBar);
     lblLim->setStyleSheet(QStringLiteral("color: #FF8A80; font-weight: bold;"));
     cl->addWidget(lblLim);
 
@@ -650,34 +651,34 @@ DecibelMeterWidget::DecibelMeterWidget(bool showDetachButton, QWidget* parent)
     spAlarmLimit_->setSingleStep(1.0);
     spAlarmLimit_->setStyleSheet(QStringLiteral(
         "QDoubleSpinBox { border: 1px solid #FF5252; background-color: #261016; color: #FFD0D6; font-weight: bold; }"));
-    spAlarmLimit_->setToolTip(QStringLiteral("Defina aqui o limite máximo de decibéis para disparar o Alarme Visual!"));
+    spAlarmLimit_->setToolTip(trUi("Defina aqui o limite máximo de decibéis para disparar o Alarme Visual!"));
     cl->addWidget(spAlarmLimit_);
 
-    chkVisualAlarm_ = new QCheckBox(QStringLiteral("Alarme Piscante"), ctrlBar);
+    chkVisualAlarm_ = new QCheckBox(trUi("Alarme Piscante"), ctrlBar);
     chkVisualAlarm_->setChecked(true);
-    chkVisualAlarm_->setToolTip(QStringLiteral("Pisca a borda e o painel em vermelho de alta visibilidade quando o nível atinge o limite definido (100% seguro sem emitir bipes no PA!)"));
+    chkVisualAlarm_->setToolTip(trUi("Pisca a borda e o painel em vermelho de alta visibilidade quando o nível atinge o limite definido (100% seguro sem emitir bipes no PA!)"));
     cl->addWidget(chkVisualAlarm_);
 
     cbHistorySpan_ = new QComboBox(ctrlBar);
-    cbHistorySpan_->addItem(QStringLiteral("Hist: 1 min"), 60);
-    cbHistorySpan_->addItem(QStringLiteral("Hist: 5 min"), 300);
-    cbHistorySpan_->addItem(QStringLiteral("Hist: 15 min"), 900);
+    cbHistorySpan_->addItem(trUi("Hist: 1 min"), 60);
+    cbHistorySpan_->addItem(trUi("Hist: 5 min"), 300);
+    cbHistorySpan_->addItem(trUi("Hist: 15 min"), 900);
     cl->addWidget(cbHistorySpan_);
 
     cl->addStretch(1);
 
-    btnCalibrate_ = new QPushButton(QStringLiteral("Calibrar / Igualar dB"), ctrlBar);
+    btnCalibrate_ = new QPushButton(trUi("Calibrar / Igualar dB"), ctrlBar);
     btnCalibrate_->setObjectName(QStringLiteral("btnStart"));
-    btnResetStats_ = new QPushButton(QStringLiteral("Zerar MIN/MAX/Alarme"), ctrlBar);
-    btnExportCsv_ = new QPushButton(QStringLiteral("Exportar CSV"), ctrlBar);
+    btnResetStats_ = new QPushButton(trUi("Zerar MIN/MAX/Alarme"), ctrlBar);
+    btnExportCsv_ = new QPushButton(trUi("Exportar CSV"), ctrlBar);
 
     cl->addWidget(btnCalibrate_);
     cl->addWidget(btnResetStats_);
     cl->addWidget(btnExportCsv_);
 
     if (showDetachButton) {
-        btnDetach_ = new QPushButton(QStringLiteral("Janela Flutuante ↗"), ctrlBar);
-        btnDetach_->setToolTip(QStringLiteral("Abre o Decibelímetro em uma janela separada para usar junto com o gráfico RTA/FFT ou em um 2º monitor"));
+        btnDetach_ = new QPushButton(trUi("Janela Flutuante ↗"), ctrlBar);
+        btnDetach_->setToolTip(trUi("Abre o Decibelímetro em uma janela separada para usar junto com o gráfico RTA/FFT ou em um 2º monitor"));
         cl->addWidget(btnDetach_);
         connect(btnDetach_, &QPushButton::clicked, this, &DecibelMeterWidget::detachWindowRequested);
     }
@@ -916,19 +917,19 @@ bool DecibelMeterWidget::exportHistoryCsv(const std::string& filePath) const {
 
 void DecibelMeterWidget::onExportCsvClicked() {
     if (history_.empty()) {
-        QMessageBox::information(this, QStringLiteral("Histórico de Decibéis"),
-                                 QStringLiteral("Ainda não há pontos gravados no histórico. Inicie a captura de áudio primeiro."));
+        QMessageBox::information(this, trUi("Histórico de Decibéis"),
+                                 trUi("Ainda não há pontos gravados no histórico. Inicie a captura de áudio primeiro."));
         return;
     }
     const QString defaultName = QStringLiteral("historico_decibeis_%1.csv")
         .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_HHmm")));
-    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exportar Histórico de Decibéis (.csv)"),
-                                                      defaultName, QStringLiteral("Arquivos CSV (*.csv)"));
+    const QString path = QFileDialog::getSaveFileName(this, trUi("Exportar Histórico de Decibéis (.csv)"),
+                                                      defaultName, trUi("Arquivos CSV (*.csv)"));
     if (path.isEmpty()) return;
 
     if (!exportHistoryCsv(path.toStdString())) {
-        QMessageBox::warning(this, QStringLiteral("Erro ao Exportar"),
-                             QStringLiteral("Não foi possível salvar o arquivo CSV no caminho selecionado."));
+        QMessageBox::warning(this, trUi("Erro ao Exportar"),
+                             trUi("Não foi possível salvar o arquivo CSV no caminho selecionado."));
     }
 }
 

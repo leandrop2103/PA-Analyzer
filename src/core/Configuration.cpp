@@ -9,6 +9,12 @@ namespace pa::core {
 void loadConfiguration(AppConfiguration& cfg) {
     QSettings settings("PAAnalyzer", "PAAnalyzer");
 
+    const int langVal = std::clamp(settings.value("ui/languagePref", 0).toInt(), 0, 3);
+    cfg.languagePref = static_cast<i18n::LanguagePref>(langVal);
+    if (!i18n::hasCliLanguageOverride()) {
+        i18n::setLanguagePreference(cfg.languagePref);
+    }
+
     cfg.inputDeviceId = settings.value("audio/inputDeviceId", "").toString().toStdString();
     cfg.outputDeviceId = settings.value("audio/outputDeviceId", "").toString().toStdString();
     cfg.sampleRate = settings.value("audio/sampleRate", 48000).toUInt();
@@ -67,6 +73,7 @@ void loadConfiguration(AppConfiguration& cfg) {
 void saveConfiguration(const AppConfiguration& cfg) {
     QSettings settings("PAAnalyzer", "PAAnalyzer");
 
+    settings.setValue("ui/languagePref", static_cast<int>(cfg.languagePref));
     settings.setValue("audio/inputDeviceId", QString::fromStdString(cfg.inputDeviceId));
     settings.setValue("audio/outputDeviceId", QString::fromStdString(cfg.outputDeviceId));
     settings.setValue("audio/sampleRate", cfg.sampleRate);

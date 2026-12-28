@@ -42,6 +42,7 @@ private:
 
     QDoubleSpinBox* spMinDb_{nullptr};
     QDoubleSpinBox* spMaxDb_{nullptr};
+    QComboBox* cbLanguage_{nullptr};
 };
 
 } // namespace pa::ui

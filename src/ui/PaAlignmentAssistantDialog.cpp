@@ -1,4 +1,5 @@
 #include "pa_analyzer/ui/PaAlignmentAssistantDialog.hpp"
+#include "pa_analyzer/ui/UiTr.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -47,7 +48,7 @@ QFrame* makeCard(QWidget* parent) {
 PaAlignmentAssistantDialog::PaAlignmentAssistantDialog(core::TraceManager* traceManager, QWidget* parent)
     : QDialog(parent)
     , traceManager_(traceManager) {
-    setWindowTitle(QStringLiteral("Assistente de Alinhamento de P.A. — Método Aguinaldo Ramos"));
+    setWindowTitle(trUi("Assistente de Alinhamento de P.A. — Método Aguinaldo Ramos"));
     resize(860, 610);
     setMinimumSize(760, 520);
 
@@ -56,7 +57,7 @@ PaAlignmentAssistantDialog::PaAlignmentAssistantDialog(core::TraceManager* trace
     root->setSpacing(8);
 
     auto* header = new QLabel(
-        QStringLiteral("<b>Guia Prático de Alinhamento de Sistemas de P.A.</b> — "
+        trUi("<b>Guia Prático de Alinhamento de Sistemas de P.A.</b> — "
                        "<span style='color:#9FB0C7;'>Siga a ordem física e acústica correta: "
                        "Posicionamento → Cobertura/Delays → Fase & Crossover → Estrutura de Ganho → Equalização Fina.</span>"),
         this);
@@ -78,21 +79,21 @@ PaAlignmentAssistantDialog::PaAlignmentAssistantDialog(core::TraceManager* trace
     buildCoverageTab(tab4);
     buildFeedbackTab(tab5);
 
-    tabs_->addTab(tab1, QStringLiteral("1. Checklist (5 Etapas)"));
-    tabs_->addTab(tab2, QStringLiteral("2. Calculadoras (Delay & Cardioide)"));
-    tabs_->addTab(tab3, QStringLiteral("3. Sub + Top & Parede"));
-    tabs_->addTab(tab4, QStringLiteral("4. Cobertura (Frente/Centro/Fundo)"));
-    tabs_->addTab(tab5, QStringLiteral("5. Caça-Microfonia (GEQ)"));
+    tabs_->addTab(tab1, trUi("1. Checklist (5 Etapas)"));
+    tabs_->addTab(tab2, trUi("2. Calculadoras (Delay & Cardioide)"));
+    tabs_->addTab(tab3, trUi("3. Sub + Top & Parede"));
+    tabs_->addTab(tab4, trUi("4. Cobertura (Frente/Centro/Fundo)"));
+    tabs_->addTab(tab5, trUi("5. Caça-Microfonia (GEQ)"));
 
     connect(tabs_, &QTabWidget::currentChanged, this, &PaAlignmentAssistantDialog::onTabChanged);
     root->addWidget(tabs_, 1);
 
     auto* footerRow = new QHBoxLayout();
     auto* lblPhilosophy = new QLabel(
-        QStringLiteral("Regra de ouro: nunca tente corrigir cancelamento de fase ou mau posicionamento físico usando o equalizador."),
+        trUi("Regra de ouro: nunca tente corrigir cancelamento de fase ou mau posicionamento físico usando o equalizador."),
         this);
     lblPhilosophy->setStyleSheet(QStringLiteral("color: #8EA2BF; font-size: 8.5pt; font-style: italic;"));
-    auto* btnClose = new QPushButton(QStringLiteral("Fechar Painel"), this);
+    auto* btnClose = new QPushButton(trUi("Fechar Painel"), this);
     connect(btnClose, &QPushButton::clicked, this, &QDialog::hide);
     footerRow->addWidget(lblPhilosophy, 1);
     footerRow->addWidget(btnClose);
@@ -114,7 +115,7 @@ void PaAlignmentAssistantDialog::buildChecklistTab(QWidget* tab) {
     lay->addWidget(lblChecklistStatus_);
 
     lblEqOrderWarning_ = new QLabel(
-        QStringLiteral("⚠ <b>ATENÇÃO — ORDEM DO ALINHAMENTO VIOLADA:</b> As etapas 1 a 4 (Posicionamento, Cobertura, "
+        trUi("⚠ <b>ATENÇÃO — ORDEM DO ALINHAMENTO VIOLADA:</b> As etapas 1 a 4 (Posicionamento, Cobertura, "
                        "Fase/Crossover e Estrutura de Ganho com EQ Flat) ainda não foram concluídas! Equalizar antes de "
                        "corrigir posição e fase consome headroom dos amplificadores e não resolve buracos acústicos."),
         tab);
@@ -126,23 +127,23 @@ void PaAlignmentAssistantDialog::buildChecklistTab(QWidget* tab) {
     lay->addWidget(lblEqOrderWarning_);
 
     const std::array<QString, 5> titles{
-        QStringLiteral("Etapa 1 — Acústica & Posicionamento Físico das Caixas"),
-        QStringLiteral("Etapa 2 — Uniformidade de Cobertura & Caixas de Delay"),
-        QStringLiteral("Etapa 3 — Fase, Polaridade & Crossover (com EQ da mesa 100% FLAT)"),
-        QStringLiteral("Etapa 4 — Estrutura de Ganho & Limiter com Pink Noise"),
-        QStringLiteral("Etapa 5 — Equalização Fina & Prevenção de Microfonia (Ring-Out)")
+        trUi("Etapa 1 — Acústica & Posicionamento Físico das Caixas"),
+        trUi("Etapa 2 — Uniformidade de Cobertura & Caixas de Delay"),
+        trUi("Etapa 3 — Fase, Polaridade & Crossover (com EQ da mesa 100% FLAT)"),
+        trUi("Etapa 4 — Estrutura de Ganho & Limiter com Pink Noise"),
+        trUi("Etapa 5 — Equalização Fina & Prevenção de Microfonia (Ring-Out)")
     };
 
     const std::array<QString, 5> hints{
-        QStringLiteral("Direcione as caixas para o público (evite teto/paredes lisas), afaste subs/caixas de paredes e cantos "
+        trUi("Direcione as caixas para o público (evite teto/paredes lisas), afaste subs/caixas de paredes e cantos "
                        "(+3 dB de reforço por parede acoplada) e ajuste o espaçamento L/R para não abrir um 'buraco central'."),
-        QStringLiteral("Meça Frente, Centro e Fundo na Aba 4. Se o fundo perder > 6 dB ou inteligibilidade, adicione caixas "
+        trUi("Meça Frente, Centro e Fundo na Aba 4. Se o fundo perder > 6 dB ou inteligibilidade, adicione caixas "
                        "de reforço (delay towers) atrasadas em ~3,0 ms por metro em vez de forçar volume excessivo na frente."),
-        QStringLiteral("Zere (FLAT) todos os EQs do master/processador! Inicie o crossover na MAIOR frequência sugerida pelo "
+        trUi("Zere (FLAT) todos os EQs do master/processador! Inicie o crossover na MAIOR frequência sugerida pelo "
                        "fabricante, alinhe o delay Sub/PA e teste Polaridade 0° vs 180° na Aba 3 mantendo a que somar mais grave."),
-        QStringLiteral("Injete Pink Noise em nível seguro, alinhe a cadeia Mesa → Processador → Amplificador sem clipar e ajuste "
+        trUi("Injete Pink Noise em nível seguro, alinhe a cadeia Mesa → Processador → Amplificador sem clipar e ajuste "
                        "o Limiter (deve piscar brevemente apenas ao atingir o teto seguro, operando depois com folga limpa)."),
-        QStringLiteral("Somente agora aplique cortes cirúrgicos suaves no EQ para domar ressonâncias da sala e use o "
+        trUi("Somente agora aplique cortes cirúrgicos suaves no EQ para domar ressonâncias da sala e use o "
                        "Caça-Microfonia (Aba 5) nos microfones de palco antes do evento começar.")
     };
 
@@ -170,13 +171,13 @@ void PaAlignmentAssistantDialog::buildChecklistTab(QWidget* tab) {
     }
 
     auto* actRow = new QHBoxLayout();
-    auto* btnSafePink = new QPushButton(QStringLiteral("Ativar Pink Noise Seguro (-24 dBFS) para Etapa 4"), tab);
+    auto* btnSafePink = new QPushButton(trUi("Ativar Pink Noise Seguro (-24 dBFS) para Etapa 4"), tab);
     btnSafePink->setObjectName(QStringLiteral("btnPinkNoise"));
     connect(btnSafePink, &QPushButton::clicked, this, [this]() {
         emit safePinkNoiseRequested(-24.0f);
     });
 
-    auto* btnReset = new QPushButton(QStringLiteral("Reiniciar Checklist (Novo Evento)"), tab);
+    auto* btnReset = new QPushButton(trUi("Reiniciar Checklist (Novo Evento)"), tab);
     connect(btnReset, &QPushButton::clicked, this, &PaAlignmentAssistantDialog::onResetChecklist);
 
     actRow->addWidget(btnSafePink);
@@ -194,7 +195,7 @@ void PaAlignmentAssistantDialog::buildCalculatorsTab(QWidget* tab) {
     auto* delayCard = makeCard(tab);
     auto* dl = new QVBoxLayout(delayCard);
     auto* title1 = new QLabel(
-        QStringLiteral("<b>Calculadora de Delay Acústico (Torres de Delay & Alinhamento Sub / PA Principal)</b>"),
+        trUi("<b>Calculadora de Delay Acústico (Torres de Delay & Alinhamento Sub / PA Principal)</b>"),
         delayCard);
     dl->addWidget(title1);
 
@@ -203,9 +204,9 @@ void PaAlignmentAssistantDialog::buildCalculatorsTab(QWidget* tab) {
     grid->setVerticalSpacing(6);
 
     cbSubTopArrangement_ = new QComboBox(delayCard);
-    cbSubTopArrangement_->addItem(QStringLiteral("Caixa de Reforço / Torre de Delay (atrasar torre em relação ao PA)"));
-    cbSubTopArrangement_->addItem(QStringLiteral("Subwoofer fisicamente À FRENTE do PA Principal (mais perto do público)"));
-    cbSubTopArrangement_->addItem(QStringLiteral("Subwoofer fisicamente ATRÁS do PA Principal (mais longe do público)"));
+    cbSubTopArrangement_->addItem(trUi("Caixa de Reforço / Torre de Delay (atrasar torre em relação ao PA)"));
+    cbSubTopArrangement_->addItem(trUi("Subwoofer fisicamente À FRENTE do PA Principal (mais perto do público)"));
+    cbSubTopArrangement_->addItem(trUi("Subwoofer fisicamente ATRÁS do PA Principal (mais longe do público)"));
 
     spDelayDistanceM_ = new QDoubleSpinBox(delayCard);
     spDelayDistanceM_->setRange(0.0, 250.0);
@@ -220,7 +221,7 @@ void PaAlignmentAssistantDialog::buildCalculatorsTab(QWidget* tab) {
     spTemperatureC_->setSingleStep(1.0);
     spTemperatureC_->setValue(24.0);
     spTemperatureC_->setSuffix(QStringLiteral(" °C"));
-    spTemperatureC_->setToolTip(QStringLiteral("Com o público lotando o ambiente, a temperatura sobe e o som viaja mais rápido!"));
+    spTemperatureC_->setToolTip(trUi("Com o público lotando o ambiente, a temperatura sobe e o som viaja mais rápido!"));
 
     spCalcCrossoverHz_ = new QDoubleSpinBox(delayCard);
     spCalcCrossoverHz_->setRange(40.0, 250.0);
@@ -229,16 +230,16 @@ void PaAlignmentAssistantDialog::buildCalculatorsTab(QWidget* tab) {
     spCalcCrossoverHz_->setValue(90.0);
     spCalcCrossoverHz_->setSuffix(QStringLiteral(" Hz"));
 
-    grid->addWidget(new QLabel(QStringLiteral("Cenário Físico:"), delayCard), 0, 0);
+    grid->addWidget(new QLabel(trUi("Cenário Físico:"), delayCard), 0, 0);
     grid->addWidget(cbSubTopArrangement_, 0, 1, 1, 3);
-    grid->addWidget(new QLabel(QStringLiteral("Distância entre Caixas:"), delayCard), 1, 0);
+    grid->addWidget(new QLabel(trUi("Distância entre Caixas:"), delayCard), 1, 0);
     grid->addWidget(spDelayDistanceM_, 1, 1);
-    grid->addWidget(new QLabel(QStringLiteral("Temperatura Ambiente:"), delayCard), 1, 2);
+    grid->addWidget(new QLabel(trUi("Temperatura Ambiente:"), delayCard), 1, 2);
     grid->addWidget(spTemperatureC_, 1, 3);
-    grid->addWidget(new QLabel(QStringLiteral("Freq. Crossover (p/ fase):"), delayCard), 2, 0);
+    grid->addWidget(new QLabel(trUi("Freq. Crossover (p/ fase):"), delayCard), 2, 0);
     grid->addWidget(spCalcCrossoverHz_, 2, 1);
 
-    auto* btnApplyTf = new QPushButton(QStringLiteral("Aplicar Delay na Referência TF"), delayCard);
+    auto* btnApplyTf = new QPushButton(trUi("Aplicar Delay na Referência TF"), delayCard);
     btnApplyTf->setObjectName(QStringLiteral("btnStart"));
     connect(btnApplyTf, &QPushButton::clicked, this, [this]() {
         emit applyReferenceDelayRequested(lastCalculatedDelayMs_);
@@ -258,11 +259,11 @@ void PaAlignmentAssistantDialog::buildCalculatorsTab(QWidget* tab) {
     auto* cardioidCard = makeCard(tab);
     auto* cl = new QVBoxLayout(cardioidCard);
     cl->addWidget(new QLabel(
-        QStringLiteral("<b>Calculadora de Arranjo de Subwoofer Cardioide (Redução de Graves no Palco)</b>"),
+        trUi("<b>Calculadora de Arranjo de Subwoofer Cardioide (Redução de Graves no Palco)</b>"),
         cardioidCard));
 
     auto* cRow = new QHBoxLayout();
-    cRow->addWidget(new QLabel(QStringLiteral("Profundidade / Distância Centro-a-Centro entre Sub Frontal e Sub Traseiro:"), cardioidCard));
+    cRow->addWidget(new QLabel(trUi("Profundidade / Distância Centro-a-Centro entre Sub Frontal e Sub Traseiro:"), cardioidCard));
     spCardioidDepthM_ = new QDoubleSpinBox(cardioidCard);
     spCardioidDepthM_->setRange(0.20, 4.00);
     spCardioidDepthM_->setDecimals(2);
@@ -301,11 +302,11 @@ void PaAlignmentAssistantDialog::buildSubCrossoverTab(QWidget* tab) {
     auto* polCard = makeCard(tab);
     auto* pl = new QVBoxLayout(polCard);
     pl->addWidget(new QLabel(
-        QStringLiteral("<b>Teste A/B de Polaridade Sub + Top (0° Normal vs 180° Invertida)</b>"),
+        trUi("<b>Teste A/B de Polaridade Sub + Top (0° Normal vs 180° Invertida)</b>"),
         polCard));
 
     auto* xoRow = new QHBoxLayout();
-    xoRow->addWidget(new QLabel(QStringLiteral("Frequência de Crossover Sub/Top:"), polCard));
+    xoRow->addWidget(new QLabel(trUi("Frequência de Crossover Sub/Top:"), polCard));
     spSubCrossoverHz_ = new QDoubleSpinBox(polCard);
     spSubCrossoverHz_->setRange(45.0, 200.0);
     spSubCrossoverHz_->setDecimals(0);
@@ -314,17 +315,17 @@ void PaAlignmentAssistantDialog::buildSubCrossoverTab(QWidget* tab) {
     spSubCrossoverHz_->setSuffix(QStringLiteral(" Hz"));
     xoRow->addWidget(spSubCrossoverHz_);
     auto* lblXoTip = new QLabel(
-        QStringLiteral("Dica do Guia: comece testando pela MAIOR frequência de corte recomendada pelo fabricante."),
+        trUi("Dica do Guia: comece testando pela MAIOR frequência de corte recomendada pelo fabricante."),
         polCard);
     lblXoTip->setStyleSheet(QStringLiteral("color: #98ACC8; font-size: 8.5pt;"));
     xoRow->addWidget(lblXoTip, 1);
     pl->addLayout(xoRow);
 
     auto* btnRow = new QHBoxLayout();
-    auto* btnCap0 = new QPushButton(QStringLiteral("1. Capturar Sub + Top [Polaridade 0° NORMAL]"), polCard);
+    auto* btnCap0 = new QPushButton(trUi("1. Capturar Sub + Top [Polaridade 0° NORMAL]"), polCard);
     btnCap0->setObjectName(QStringLiteral("btnStart"));
-    auto* btnCap180 = new QPushButton(QStringLiteral("2. Capturar Sub + Top [Polaridade 180° INVERTIDA]"), polCard);
-    auto* btnClearPol = new QPushButton(QStringLiteral("Limpar Teste A/B"), polCard);
+    auto* btnCap180 = new QPushButton(trUi("2. Capturar Sub + Top [Polaridade 180° INVERTIDA]"), polCard);
+    auto* btnClearPol = new QPushButton(trUi("Limpar Teste A/B"), polCard);
 
     connect(btnCap0, &QPushButton::clicked, this, [this]() { onCaptureSubPolarity(false); });
     connect(btnCap180, &QPushButton::clicked, this, [this]() { onCaptureSubPolarity(true); });
@@ -351,11 +352,11 @@ void PaAlignmentAssistantDialog::buildSubCrossoverTab(QWidget* tab) {
     auto* diagCard = makeCard(tab);
     auto* dl = new QVBoxLayout(diagCard);
     dl->addWidget(new QLabel(
-        QStringLiteral("<b>Diagnóstico Acústico em Tempo Real: Região de Crossover & Acoplamento de Parede (Boundary Loading)</b>"),
+        trUi("<b>Diagnóstico Acústico em Tempo Real: Região de Crossover & Acoplamento de Parede (Boundary Loading)</b>"),
         diagCard));
 
     lblCrossoverDiag_ = new QLabel(
-        QStringLiteral("Aguardando captura de áudio com sinal de banda larga (Pink Noise) para analisar a transição Sub/Top..."),
+        trUi("Aguardando captura de áudio com sinal de banda larga (Pink Noise) para analisar a transição Sub/Top..."),
         diagCard);
     lblCrossoverDiag_->setWordWrap(true);
     lblCrossoverDiag_->setTextFormat(Qt::RichText);
@@ -363,7 +364,7 @@ void PaAlignmentAssistantDialog::buildSubCrossoverTab(QWidget* tab) {
         "background-color: #0D1520; border: 1px solid #22354D; border-radius: 6px; padding: 8px 10px;"));
 
     lblBoundaryDiag_ = new QLabel(
-        QStringLiteral("Aguardando espectro em tempo real para avaliar acoplamento de paredes/cantos (+3 dB por superfície)..."),
+        trUi("Aguardando espectro em tempo real para avaliar acoplamento de paredes/cantos (+3 dB por superfície)..."),
         diagCard);
     lblBoundaryDiag_->setWordWrap(true);
     lblBoundaryDiag_->setTextFormat(Qt::RichText);
@@ -383,11 +384,11 @@ void PaAlignmentAssistantDialog::buildCoverageTab(QWidget* tab) {
     auto* capCard = makeCard(tab);
     auto* cl = new QVBoxLayout(capCard);
     cl->addWidget(new QLabel(
-        QStringLiteral("<b>Mapeamento de Uniformidade Sonora (Frente / Centro / Fundo & Vazio vs Lotado)</b>"),
+        trUi("<b>Mapeamento de Uniformidade Sonora (Frente / Centro / Fundo & Vazio vs Lotado)</b>"),
         capCard));
 
     auto* desc = new QLabel(
-        QStringLiteral("Com Pink Noise constante no PA, posicione o microfone em cada setor do público e capture os pontos abaixo. "
+        trUi("Com Pink Noise constante no PA, posicione o microfone em cada setor do público e capture os pontos abaixo. "
                        "Cada leitura também fica salva nos Traces do gráfico principal para comparação visual."),
         capCard);
     desc->setWordWrap(true);
@@ -395,21 +396,24 @@ void PaAlignmentAssistantDialog::buildCoverageTab(QWidget* tab) {
     cl->addWidget(desc);
 
     auto* btnRow1 = new QHBoxLayout();
-    for (const QString& role : {QStringLiteral("FRENTE"), QStringLiteral("CENTRO"), QStringLiteral("FUNDO")}) {
-        auto* b = new QPushButton(QStringLiteral("Capturar %1").arg(role), capCard);
+    struct RoleBtn { const char* key; const char* disp; };
+    for (const auto& rb : {RoleBtn{"FRENTE", "FRENTE"}, RoleBtn{"CENTRO", "CENTRO"}, RoleBtn{"FUNDO", "FUNDO"}}) {
+        auto* b = new QPushButton(trUi("Capturar %1").arg(trUi(rb.disp)), capCard);
         b->setObjectName(QStringLiteral("btnStart"));
-        connect(b, &QPushButton::clicked, this, [this, role]() { onCaptureCoverageRole(role); });
+        const QString canon = QString::fromUtf8(rb.key);
+        connect(b, &QPushButton::clicked, this, [this, canon]() { onCaptureCoverageRole(canon); });
         btnRow1->addWidget(b);
     }
     cl->addLayout(btnRow1);
 
     auto* btnRow2 = new QHBoxLayout();
-    for (const QString& role : {QStringLiteral("SALA VAZIA"), QStringLiteral("SALA LOTADA")}) {
-        auto* b = new QPushButton(QStringLiteral("Capturar %1").arg(role), capCard);
-        connect(b, &QPushButton::clicked, this, [this, role]() { onCaptureCoverageRole(role); });
+    for (const auto& rb : {RoleBtn{"SALA VAZIA", "SALA VAZIA"}, RoleBtn{"SALA LOTADA", "SALA LOTADA"}}) {
+        auto* b = new QPushButton(trUi("Capturar %1").arg(trUi(rb.disp)), capCard);
+        const QString canon = QString::fromUtf8(rb.key);
+        connect(b, &QPushButton::clicked, this, [this, canon]() { onCaptureCoverageRole(canon); });
         btnRow2->addWidget(b);
     }
-    auto* btnClear = new QPushButton(QStringLiteral("Limpar Pontos de Cobertura"), capCard);
+    auto* btnClear = new QPushButton(trUi("Limpar Pontos de Cobertura"), capCard);
     connect(btnClear, &QPushButton::clicked, this, &PaAlignmentAssistantDialog::onClearCoverageTraces);
     btnRow2->addWidget(btnClear);
     cl->addLayout(btnRow2);
@@ -421,7 +425,7 @@ void PaAlignmentAssistantDialog::buildCoverageTab(QWidget* tab) {
 
     auto* repCard = makeCard(tab);
     auto* rl = new QVBoxLayout(repCard);
-    rl->addWidget(new QLabel(QStringLiteral("<b>Diagnóstico Automático de Cobertura do Ambiente</b>"), repCard));
+    rl->addWidget(new QLabel(trUi("<b>Diagnóstico Automático de Cobertura do Ambiente</b>"), repCard));
 
     lblCoverageReport_ = new QLabel(repCard);
     lblCoverageReport_->setWordWrap(true);
@@ -440,16 +444,16 @@ void PaAlignmentAssistantDialog::buildFeedbackTab(QWidget* tab) {
     auto* topCard = makeCard(tab);
     auto* tl = new QVBoxLayout(topCard);
     tl->addWidget(new QLabel(
-        QStringLiteral("<b>Caça-Microfonia Pré-Evento (Ring-Out) — Mapeamento Direto para GEQ 31 Bandas (ISO 1/3 Oitava)</b>"),
+        trUi("<b>Caça-Microfonia Pré-Evento (Ring-Out) — Mapeamento Direto para GEQ 31 Bandas (ISO 1/3 Oitava)</b>"),
         topCard));
 
     auto* ctrlRow = new QHBoxLayout();
     chkShowFeedbackOverlay_ = new QCheckBox(
-        QStringLiteral("Destacar Marcadores F1..F5 + Banda GEQ diretamente sobre o Gráfico RTA"), topCard);
+        trUi("Destacar Marcadores F1..F5 + Banda GEQ diretamente sobre o Gráfico RTA"), topCard);
     connect(chkShowFeedbackOverlay_, &QCheckBox::toggled, this, &PaAlignmentAssistantDialog::feedbackOverlayToggled);
 
     ctrlRow->addWidget(chkShowFeedbackOverlay_, 1);
-    ctrlRow->addWidget(new QLabel(QStringLiteral("Proeminência Mínima:"), topCard));
+    ctrlRow->addWidget(new QLabel(trUi("Proeminência Mínima:"), topCard));
     spFeedbackProminenceDb_ = new QDoubleSpinBox(topCard);
     spFeedbackProminenceDb_->setRange(3.5, 18.0);
     spFeedbackProminenceDb_->setDecimals(1);
@@ -463,7 +467,7 @@ void PaAlignmentAssistantDialog::buildFeedbackTab(QWidget* tab) {
     tl->addLayout(ctrlRow);
 
     auto* tip = new QLabel(
-        QStringLiteral("Procedimento pré-evento: abra os microfones do palco gradualmente até surgir o início da ressonância "
+        trUi("Procedimento pré-evento: abra os microfones do palco gradualmente até surgir o início da ressonância "
                        "e atenue suavemente apenas o fader GEQ 1/3 de oitava indicado (ou filtro paramétrico estreito na frequência exata)."),
         topCard);
     tip->setWordWrap(true);
@@ -473,11 +477,11 @@ void PaAlignmentAssistantDialog::buildFeedbackTab(QWidget* tab) {
 
     tblFeedbackPeaks_ = new QTableWidget(5, 5, tab);
     tblFeedbackPeaks_->setHorizontalHeaderLabels({
-        QStringLiteral("Ordem"),
-        QStringLiteral("Frequência Exata"),
-        QStringLiteral("Cortar no GEQ 31 Bandas (1/3 Oit.)"),
-        QStringLiteral("Nível do Pico"),
-        QStringLiteral("Proeminência Acima da Vizinhança")
+        trUi("Ordem"),
+        trUi("Frequência Exata"),
+        trUi("Cortar no GEQ 31 Bandas (1/3 Oit.)"),
+        trUi("Nível do Pico"),
+        trUi("Proeminência Acima da Vizinhança")
     });
     tblFeedbackPeaks_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     tblFeedbackPeaks_->verticalHeader()->setVisible(false);
@@ -530,11 +534,11 @@ void PaAlignmentAssistantDialog::refreshChecklistBanner() {
 
     if (doneCount == 5) {
         lblChecklistStatus_->setText(
-            QStringLiteral("<span style='color:#00E676; font-weight:bold;'>✔ ALINHAMENTO COMPLETO (5/5 etapas concluídas)!</span> "
+            trUi("<span style='color:#00E676; font-weight:bold;'>✔ ALINHAMENTO COMPLETO (5/5 etapas concluídas)!</span> "
                            "Sistema posicionado, alinhado no tempo/fase, com estrutura de ganho segura e equalização fina."));
     } else {
         lblChecklistStatus_->setText(
-            QStringLiteral("<b>Progresso do Alinhamento: %1 de 5 etapas</b> — Próximo passo recomendado: "
+            trUi("<b>Progresso do Alinhamento: %1 de 5 etapas</b> — Próximo passo recomendado: "
                            "<span style='color:#4DD0E1;'>%2</span>")
                 .arg(doneCount)
                 .arg(stepChecks_[static_cast<std::size_t>(std::max(0, nextIdx))]->text()));
@@ -552,33 +556,30 @@ void PaAlignmentAssistantDialog::recalculateDelayAndCardioid() {
 
     QString targetBanner;
     if (modeIdx == 0) {
-        targetBanner = QStringLiteral(
-            "<span style='color:#00E676; font-weight:bold;'>➡ ONDE APLICAR: Atrasar a CAIXA DE REFORÇO / TORRE DE DELAY</span> "
+        targetBanner = trUi("<span style='color:#00E676; font-weight:bold;'>➡ ONDE APLICAR: Atrasar a CAIXA DE REFORÇO / TORRE DE DELAY</span> "
             "(o PA Principal permanece em <b>0,00 ms</b>).");
     } else {
         const float signedOffset = (modeIdx == 1) ? distM : -distM;
         const auto subAdv = dsp::calculateSubTopAlignment(signedOffset, xoHz, tempC);
         if (subAdv.target == dsp::DelayTargetChannel::Subwoofer) {
-            targetBanner = QStringLiteral(
-                "<span style='color:#00E676; font-weight:bold;'>➡ ONDE APLICAR: ATRASAR O SUBWOOFER</span> "
+            targetBanner = trUi("<span style='color:#00E676; font-weight:bold;'>➡ ONDE APLICAR: ATRASAR O SUBWOOFER</span> "
                 "(como o Sub está à frente do PA, ele chega primeiro ao público; PA Principal fica em <b>0,00 ms</b>). "
                 "Sem esse delay há <b>%1°</b> de erro de fase em %2 Hz.")
                 .arg(subAdv.phaseErrorAtCrossoverDeg, 0, 'f', 0)
                 .arg(xoHz, 0, 'f', 0);
         } else if (subAdv.target == dsp::DelayTargetChannel::MainPaTop) {
-            targetBanner = QStringLiteral(
-                "<span style='color:#FFB300; font-weight:bold;'>➡ ONDE APLICAR: ATRASAR O PA PRINCIPAL (TOP)</span> "
+            targetBanner = trUi("<span style='color:#FFB300; font-weight:bold;'>➡ ONDE APLICAR: ATRASAR O PA PRINCIPAL (TOP)</span> "
                 "(como o Sub está atrás do PA, o PA chega antes; atrasar o PA sincroniza o impacto com o Sub). "
                 "Sem esse delay há <b>%1°</b> de erro de fase em %2 Hz.")
                 .arg(subAdv.phaseErrorAtCrossoverDeg, 0, 'f', 0)
                 .arg(xoHz, 0, 'f', 0);
         } else {
-            targetBanner = QStringLiteral("<span style='color:#9FB0C7;'>Caixas alinhadas no mesmo plano físico (0,00 ms).</span>");
+            targetBanner = trUi("<span style='color:#9FB0C7;'>Caixas alinhadas no mesmo plano físico (0,00 ms).</span>");
         }
     }
 
     lblDelayCalcOutput_->setText(
-        QStringLiteral("%1<br>"
+        trUi("%1<br>"
                        "• <b>Delay Físico Exato (a %2 °C, som = %3 m/s):</b> <span style='color:#4DD0E1; font-size:10.5pt;'><b>%4 ms</b></span><br>"
                        "• <b>Regra Prática de Campo (Guia Aguinaldo Ramos — 3,0 ms/m):</b> <b>%5 ms</b>")
             .arg(targetBanner)
@@ -590,7 +591,7 @@ void PaAlignmentAssistantDialog::recalculateDelayAndCardioid() {
     const float cardDepth = static_cast<float>(spCardioidDepthM_->value());
     const auto card = dsp::calculateCardioidSubArray(cardDepth, tempC);
     lblCardioidOutput_->setText(
-        QStringLiteral("• <b>1. Sub Frontal (virado para o Público):</b> Delay <b>0,00 ms</b> | Polaridade <b>NORMAL (0°)</b><br>"
+        trUi("• <b>1. Sub Frontal (virado para o Público):</b> Delay <b>0,00 ms</b> | Polaridade <b>NORMAL (0°)</b><br>"
                        "• <b>2. Sub Traseiro (virado para o Palco):</b> Delay Exato <span style='color:#4DD0E1;'><b>%1 ms</b></span> "
                        "(Regra 3 ms/m: <b>%2 ms</b>) + <span style='color:#FF6B81;'><b>INVERTER POLARIDADE (180°)</b></span><br>"
                        "• <b>3. PA Principal (Tops):</b> <span style='color:#00E676;'><b>NUNCA aplicar este delay do cardioide no PA Principal!</b></span> "
@@ -603,7 +604,7 @@ void PaAlignmentAssistantDialog::recalculateDelayAndCardioid() {
 void PaAlignmentAssistantDialog::onCaptureSubPolarity(bool inverted) {
     if (!hasLiveFrame_ || latestFrame_.numBins < 16) {
         lblPolarityVerdict_->setText(
-            QStringLiteral("<span style='color:#FFB300;'>⚠ Inicie a captura de áudio com Pink Noise tocando em Sub + Top juntos antes de registrar!</span>"));
+            trUi("<span style='color:#FFB300;'>⚠ Inicie a captura de áudio com Pink Noise tocando em Sub + Top juntos antes de registrar!</span>"));
         return;
     }
 
@@ -634,15 +635,15 @@ void PaAlignmentAssistantDialog::onClearSubPolarity() {
 void PaAlignmentAssistantDialog::refreshPolarityVerdict() {
     if (subNormalMagDb_.empty() && subInvertedMagDb_.empty()) {
         lblPolarityVerdict_->setText(
-            QStringLiteral("Toque Pink Noise com Sub + PA ligados juntos: capture primeiro em <b>0° (Normal)</b>, "
+            trUi("Toque Pink Noise com Sub + PA ligados juntos: capture primeiro em <b>0° (Normal)</b>, "
                            "inverta a fase do Sub no processador para <b>180°</b> e capture o segundo ponto."));
         return;
     }
     if (subNormalMagDb_.empty() || subInvertedMagDb_.empty()) {
         lblPolarityVerdict_->setText(
             subNormalMagDb_.empty()
-                ? QStringLiteral("✔ Polaridade <b>180° (Invertida)</b> capturada. Agora volte o Sub para <b>0° (Normal)</b> e capture para comparar.")
-                : QStringLiteral("✔ Polaridade <b>0° (Normal)</b> capturada. Agora inverta o Sub para <b>180°</b> no processador e capture para comparar."));
+                ? trUi("✔ Polaridade <b>180° (Invertida)</b> capturada. Agora volte o Sub para <b>0° (Normal)</b> e capture para comparar.")
+                : trUi("✔ Polaridade <b>0° (Normal)</b> capturada. Agora inverta o Sub para <b>180°</b> no processador e capture para comparar."));
         return;
     }
 
@@ -655,27 +656,27 @@ void PaAlignmentAssistantDialog::refreshPolarityVerdict() {
         xoHz);
 
     if (!res.valid) {
-        lblPolarityVerdict_->setText(QStringLiteral("Dados insuficientes na faixa de crossover selecionada."));
+        lblPolarityVerdict_->setText(trUi("Dados insuficientes na faixa de crossover selecionada."));
         return;
     }
 
     const float absDiff = std::abs(res.gainDifferenceDb);
     if (absDiff < 0.8f) {
         lblPolarityVerdict_->setText(
-            QStringLiteral("⚖ <b>Diferença pequena (%1 dB em torno de %2 Hz):</b> as duas polaridades somam quase igual "
+            trUi("⚖ <b>Diferença pequena (%1 dB em torno de %2 Hz):</b> as duas polaridades somam quase igual "
                            "(provável quadratura ~90°). Ajuste o <b>Delay</b> entre Sub e PA para maximizar a soma!")
                 .arg(res.gainDifferenceDb, 0, 'f', 1)
                 .arg(xoHz, 0, 'f', 0));
     } else if (res.recommendInverted) {
         lblPolarityVerdict_->setText(
-            QStringLiteral("<span style='color:#00E676; font-weight:bold;'>✔ RECOMENDAÇÃO: MANTER POLARIDADE INVERTIDA (180°)!</span><br>"
+            trUi("<span style='color:#00E676; font-weight:bold;'>✔ RECOMENDAÇÃO: MANTER POLARIDADE INVERTIDA (180°)!</span><br>"
                            "A polaridade 180° somou <b>+%1 dB a mais de energia</b> na região de %2 Hz do que 0° "
                            "(0° estava causando cancelamento de fase).")
                 .arg(absDiff, 0, 'f', 1)
                 .arg(xoHz, 0, 'f', 0));
     } else {
         lblPolarityVerdict_->setText(
-            QStringLiteral("<span style='color:#00E676; font-weight:bold;'>✔ RECOMENDAÇÃO: MANTER POLARIDADE NORMAL (0°)!</span><br>"
+            trUi("<span style='color:#00E676; font-weight:bold;'>✔ RECOMENDAÇÃO: MANTER POLARIDADE NORMAL (0°)!</span><br>"
                            "A polaridade 0° somou <b>+%1 dB a mais de energia</b> na região de %2 Hz do que 180°.")
                 .arg(absDiff, 0, 'f', 1)
                 .arg(xoHz, 0, 'f', 0));
@@ -696,14 +697,14 @@ void PaAlignmentAssistantDialog::refreshLiveCrossoverAndBoundary() {
 
     if (diag.crossoverHoleDetected) {
         lblCrossoverDiag_->setText(
-            QStringLiteral("<span style='color:#FF6B81; font-weight:bold;'>⚠ BURACO NA REGIÃO DE CROSSOVER DETECTADO (-%1 dB em ~%2 Hz)!</span><br>"
+            trUi("<span style='color:#FF6B81; font-weight:bold;'>⚠ BURACO NA REGIÃO DE CROSSOVER DETECTADO (-%1 dB em ~%2 Hz)!</span><br>"
                            "Há um vale acentuado entre o Sub e os Médios-Graves. <b>Não tente empurrar essa frequência no EQ:</b> "
                            "verifique inversão de polaridade (0°/180°), delay entre Sub e Top ou ajuste a frequência do crossover.")
                 .arg(diag.crossoverDipDb, 0, 'f', 1)
                 .arg(xoHz, 0, 'f', 0));
     } else {
         lblCrossoverDiag_->setText(
-            QStringLiteral("<span style='color:#00E676; font-weight:bold;'>✔ Transição de Crossover Sub/Top Saudável (~%1 Hz):</span> "
+            trUi("<span style='color:#00E676; font-weight:bold;'>✔ Transição de Crossover Sub/Top Saudável (~%1 Hz):</span> "
                            "nenhum buraco severo de cancelamento detectado (variação: %2 dB).")
                 .arg(xoHz, 0, 'f', 0)
                 .arg(diag.crossoverDipDb, 0, 'f', 1));
@@ -711,13 +712,13 @@ void PaAlignmentAssistantDialog::refreshLiveCrossoverAndBoundary() {
 
     if (diag.boundaryLoadingSuspected) {
         lblBoundaryDiag_->setText(
-            QStringLiteral("<span style='color:#FFB300; font-weight:bold;'>⚠ EXCESSO DE GRAVES (+%1 dB vs Médios) — POSSÍVEL ACOPLAMENTO DE PAREDE/CANTO!</span><br>"
+            trUi("<span style='color:#FFB300; font-weight:bold;'>⚠ EXCESSO DE GRAVES (+%1 dB vs Médios) — POSSÍVEL ACOPLAMENTO DE PAREDE/CANTO!</span><br>"
                            "Cada parede próxima adiciona ~<b>+3 dB</b> (cantos podem somar +9 a +12 dB e embolar o grave). "
                            "Verifique se é possível afastar as caixas das paredes antes de cortar excessivamente no equalizador.")
                 .arg(diag.bassExcessDb, 0, 'f', 1));
     } else {
         lblBoundaryDiag_->setText(
-            QStringLiteral("<span style='color:#00E676; font-weight:bold;'>✔ Equilíbrio Grave / Médio Normal (%1%2 dB):</span> "
+            trUi("<span style='color:#00E676; font-weight:bold;'>✔ Equilíbrio Grave / Médio Normal (%1%2 dB):</span> "
                            "sem indício de reforço excessivo por parede/canto.")
                 .arg(diag.bassExcessDb >= 0.0f ? QStringLiteral("+") : QString())
                 .arg(diag.bassExcessDb, 0, 'f', 1));
@@ -727,12 +728,12 @@ void PaAlignmentAssistantDialog::refreshLiveCrossoverAndBoundary() {
 void PaAlignmentAssistantDialog::onCaptureCoverageRole(const QString& role) {
     if (!hasLiveFrame_ || latestFrame_.numBins < 16) {
         lblCoverageReport_->setText(
-            QStringLiteral("<span style='color:#FFB300;'>⚠ Inicie a captura de áudio antes de registrar o ponto <b>%1</b>!</span>").arg(role));
+            trUi("<span style='color:#FFB300;'>⚠ Inicie a captura de áudio antes de registrar o ponto <b>%1</b>!</span>").arg(role));
         return;
     }
 
-    const std::string key = (role == QStringLiteral("SALA VAZIA")) ? "VAZIO"
-                          : (role == QStringLiteral("SALA LOTADA")) ? "LOTADO"
+    const std::string key = (role == trUi("SALA VAZIA")) ? "VAZIO"
+                          : (role == trUi("SALA LOTADA")) ? "LOTADO"
                           : role.toStdString();
 
     dsp::NamedCoverageTrace item;
@@ -763,9 +764,9 @@ void PaAlignmentAssistantDialog::onClearCoverageTraces() {
 
 void PaAlignmentAssistantDialog::refreshCoverageReport() {
     if (coverageTraces_.empty()) {
-        lblCoverageCapturedList_->setText(QStringLiteral("Pontos capturados: nenhum"));
+        lblCoverageCapturedList_->setText(trUi("Pontos capturados: nenhum"));
         lblCoverageReport_->setText(
-            QStringLiteral("Capture pelo menos <b>FRENTE</b> + <b>FUNDO</b> (para avaliar necessidade de caixas de delay), "
+            trUi("Capture pelo menos <b>FRENTE</b> + <b>FUNDO</b> (para avaliar necessidade de caixas de delay), "
                            "<b>FRENTE</b> + <b>CENTRO</b> (para detectar buraco central) ou <b>SALA VAZIA</b> + <b>SALA LOTADA</b>."));
         return;
     }
@@ -774,7 +775,7 @@ void PaAlignmentAssistantDialog::refreshCoverageReport() {
     for (const auto& t : coverageTraces_) {
         names << QString::fromStdString(t.role);
     }
-    lblCoverageCapturedList_->setText(QStringLiteral("Pontos capturados (%1): %2")
+    lblCoverageCapturedList_->setText(trUi("Pontos capturados (%1): %2")
                                           .arg(coverageTraces_.size())
                                           .arg(names.join(QStringLiteral("  •  "))));
 
@@ -783,12 +784,12 @@ void PaAlignmentAssistantDialog::refreshCoverageReport() {
 
     if (rep.hasFrontBack) {
         if (rep.recommendDelayTowers) {
-            lines << QStringLiteral("<span style='color:#FFB300; font-weight:bold;'>⚠ Queda Frente → Fundo de %1 dB (> 6 dB):</span> "
+            lines << trUi("<span style='color:#FFB300; font-weight:bold;'>⚠ Queda Frente → Fundo de %1 dB (> 6 dB):</span> "
                                     "o fundo está perdendo pressão sonora. Em vez de exagerar no volume da frente, utilize "
                                     "<b>caixas de reforço (delay towers)</b> alinhadas na Aba 2.")
                          .arg(rep.frontToBackDropDb, 0, 'f', 1);
         } else {
-            lines << QStringLiteral("<span style='color:#00E676; font-weight:bold;'>✔ Uniformidade Frente → Fundo excelente (variação de %1 dB):</span> "
+            lines << trUi("<span style='color:#00E676; font-weight:bold;'>✔ Uniformidade Frente → Fundo excelente (variação de %1 dB):</span> "
                                     "cobertura longitudinal equilibrada sem necessidade crítica de torres extras.")
                          .arg(rep.frontToBackDropDb, 0, 'f', 1);
         }
@@ -796,12 +797,12 @@ void PaAlignmentAssistantDialog::refreshCoverageReport() {
 
     if (rep.hasCenterCheck) {
         if (rep.centerHoleDetected) {
-            lines << QStringLiteral("<span style='color:#FF6B81; font-weight:bold;'>⚠ BURACO CENTRAL DETECTADO (-%1 dB na faixa vocal 500 Hz–4 kHz)!</span> "
+            lines << trUi("<span style='color:#FF6B81; font-weight:bold;'>⚠ BURACO CENTRAL DETECTADO (-%1 dB na faixa vocal 500 Hz–4 kHz)!</span> "
                                     "O centro está sem presença/inteligibilidade por excesso de abertura L/R. Feche levemente a angulação "
                                     "interna das caixas principais ou adicione um <i>center-fill / front-fill</i>.")
                          .arg(rep.centerHoleDepthDb, 0, 'f', 1);
         } else {
-            lines << QStringLiteral("<span style='color:#00E676; font-weight:bold;'>✔ Cobertura Central Sólida (diferença Frente/Centro: %1 dB):</span> "
+            lines << trUi("<span style='color:#00E676; font-weight:bold;'>✔ Cobertura Central Sólida (diferença Frente/Centro: %1 dB):</span> "
                                     "boa inteligibilidade vocal no eixo central.")
                          .arg(rep.centerHoleDepthDb, 0, 'f', 1);
         }
@@ -809,18 +810,18 @@ void PaAlignmentAssistantDialog::refreshCoverageReport() {
 
     if (rep.hasOccupancyComparison) {
         if (rep.highMidLossOccupiedDb >= 2.0f) {
-            lines << QStringLiteral("<span style='color:#4DD0E1; font-weight:bold;'>ℹ Absorção Sala Vazia → Sala Lotada (-%1 dB entre 1–8 kHz):</span> "
+            lines << trUi("<span style='color:#4DD0E1; font-weight:bold;'>ℹ Absorção Sala Vazia → Sala Lotada (-%1 dB entre 1–8 kHz):</span> "
                                     "o público absorveu médio-agudos/agudos e elevou a temperatura do ar. Aplique apenas uma compensação "
                                     "sutil de brilho sem refazer todo o alinhamento.")
                          .arg(rep.highMidLossOccupiedDb, 0, 'f', 1);
         } else {
-            lines << QStringLiteral("<span style='color:#00E676;'>✔ Variação Sala Vazia → Lotada controlada (%1 dB em 1–8 kHz).</span>")
+            lines << trUi("<span style='color:#00E676;'>✔ Variação Sala Vazia → Lotada controlada (%1 dB em 1–8 kHz).</span>")
                          .arg(rep.highMidLossOccupiedDb, 0, 'f', 1);
         }
     }
 
     if (lines.isEmpty()) {
-        lines << QStringLiteral("Capture um segundo ponto complementar (ex.: FUNDO ou CENTRO) para gerar o diagnóstico comparativo.");
+        lines << trUi("Capture um segundo ponto complementar (ex.: FUNDO ou CENTRO) para gerar o diagnóstico comparativo.");
     }
     lblCoverageReport_->setText(lines.join(QStringLiteral("<br><br>")));
 }
@@ -847,7 +848,7 @@ void PaAlignmentAssistantDialog::refreshFeedbackTable() {
             const auto& pk = peaks[static_cast<std::size_t>(row)];
             auto* c0 = new QTableWidgetItem(QStringLiteral("F%1").arg(row + 1));
             auto* c1 = new QTableWidgetItem(QStringLiteral("%1 Hz").arg(pk.exactFreqHz, 0, 'f', pk.exactFreqHz < 1000.0f ? 1 : 0));
-            auto* c2 = new QTableWidgetItem(QStringLiteral("Fader %1").arg(formatIsoGeqBand(pk.nearestIsoThirdOctaveHz)));
+            auto* c2 = new QTableWidgetItem(trUi("Fader %1").arg(formatIsoGeqBand(pk.nearestIsoThirdOctaveHz)));
             auto* c3 = new QTableWidgetItem(QStringLiteral("%1 %2").arg(pk.levelDb + dispOffset, 0, 'f', 1).arg(unit));
             auto* c4 = new QTableWidgetItem(QStringLiteral("+%1 dB").arg(pk.prominenceDb, 0, 'f', 1));
 

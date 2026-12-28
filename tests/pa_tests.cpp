@@ -1,5 +1,6 @@
 #include "pa_analyzer/audio/AudioDeviceManager.hpp"
 #include "pa_analyzer/core/HotSwapUpdater.hpp"
+#include "pa_analyzer/core/I18n.hpp"
 #include "pa_analyzer/core/LockFreeRingBuffer.hpp"
 #include "pa_analyzer/core/TraceManager.hpp"
 #include "pa_analyzer/core/TripleBuffer.hpp"
@@ -679,6 +680,48 @@ void testVersioningRules() {
     check(isRemoteVersionNewer("v1.1.1", "1.0.9"), "Update check v1.1.1 > 1.0.9");
 }
 
+void testInternationalization() {
+    using namespace pa::core::i18n;
+
+    check(validateDictionaryIntegrity() && translationEntryCount() >= 250,
+          "I18n dictionary integrity verified (en-US & es non-empty)",
+          "entries=" + std::to_string(translationEntryCount()));
+
+    // Verify automatic system language detection returns a valid supported language
+    setLanguagePreference(LanguagePref::SystemAuto);
+    const auto sysLang = activeLanguage();
+    check(sysLang == ActiveLanguage::EnUS || sysLang == ActiveLanguage::Es || sysLang == ActiveLanguage::PtBR,
+          "I18n SystemAuto detects OS language cleanly", std::string(activeLanguageTag()));
+
+    // Verify American English (en-US)
+    setLanguagePreference(LanguagePref::EnUS);
+    check(activeLanguageTag() == "en-US"
+          && trView("GERAR PINK NOISE") == "GENERATE PINK NOISE"
+          && trView("Iniciar Captura") == "Start Capture"
+          && trView("%1 v%2 — RTA, Espectrograma, Função de Transferência & SPL/Leq")
+                 == "%1 v%2 — RTA, Spectrogram, Transfer Function & SPL/Leq",
+          "I18n EnUS translates core UI, generator, and window title");
+
+    // Verify Spanish (es)
+    setLanguagePreference(LanguagePref::Es);
+    check(activeLanguageTag() == "es"
+          && trView("GERAR PINK NOISE") == "GENERAR RUIDO ROSA"
+          && trView("Configurações") == "Configuración"
+          && trView("%1 v%2 — RTA, Espectrograma, Função de Transferência & SPL/Leq")
+                 == "%1 v%2 — RTA, Espectrograma, Función de Transferencia y SPL/Leq",
+          "I18n Es translates core UI, settings, and window title");
+
+    // Verify Brazilian Portuguese (pt-BR)
+    setLanguagePreference(LanguagePref::PtBR);
+    check(activeLanguageTag() == "pt-BR"
+          && trView("GERAR PINK NOISE") == "GERAR PINK NOISE"
+          && trView("Iniciar Captura") == "Iniciar Captura",
+          "I18n PtBR preserves canonical Brazilian Portuguese strings");
+
+    // Restore SystemAuto
+    setLanguagePreference(LanguagePref::SystemAuto);
+}
+
 void testHotSwapUpdater() {
 #ifdef _WIN32
     namespace fs = std::filesystem;
@@ -753,6 +796,7 @@ void testHotSwapUpdater() {
 int main() {
     std::cout << "=== PA Analyzer Pro Automated Suite (RTA + TF + SPL/Leq + Hot-Swap) ===\n";
     testVersioningRules();
+    testInternationalization();
     testHotSwapUpdater();
     testRingBuffer();
     testTripleBuffer();

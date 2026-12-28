@@ -1,5 +1,6 @@
 #include "pa_analyzer/ui/MainWindow.hpp"
 
+#include "pa_analyzer/core/I18n.hpp"
 #include "pa_analyzer/core/Version.hpp"
 #include "pa_analyzer/dsp/PaAlignmentTools.hpp"
 #include "pa_analyzer/ui/AboutUpdateDialog.hpp"
@@ -11,6 +12,7 @@
 #include "pa_analyzer/ui/SpectrogramWidget.hpp"
 #include "pa_analyzer/ui/SpectrumWidget.hpp"
 #include "pa_analyzer/ui/SplHudWidget.hpp"
+#include "pa_analyzer/ui/UiTr.hpp"
 
 #include <QCloseEvent>
 #include <QComboBox>
@@ -39,7 +41,7 @@ MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
     , updater_(new GitHubUpdater(this)) {
     core::loadConfiguration(config_);
-    setWindowTitle(QStringLiteral("%1 v%2 — RTA, Espectrograma, Função de Transferência & SPL/Leq")
+    setWindowTitle(trUi("%1 v%2 — RTA, Espectrograma, Função de Transferência & SPL/Leq")
                        .arg(QString::fromUtf8(core::kAppName), QString::fromUtf8(core::kAppVersion)));
     resize(1440, 860);
     setMinimumSize(1080, 680);
@@ -140,7 +142,7 @@ void MainWindow::buildUi() {
 
     auto* inCol = new QVBoxLayout();
     inCol->setSpacing(2);
-    auto* lblIn = new QLabel(QStringLiteral("MICROFONE / INTERFACE"), topPanel);
+    auto* lblIn = new QLabel(trUi("MICROFONE / INTERFACE"), topPanel);
     lblIn->setObjectName(QStringLiteral("sectionLabel"));
     cbInputDevice_ = new QComboBox(topPanel);
     cbInputDevice_->setMinimumWidth(210);
@@ -151,7 +153,7 @@ void MainWindow::buildUi() {
 
     auto* outCol = new QVBoxLayout();
     outCol->setSpacing(2);
-    auto* lblOut = new QLabel(QStringLiteral("SAÍDA DE ÁUDIO (GERADOR)"), topPanel);
+    auto* lblOut = new QLabel(trUi("SAÍDA DE ÁUDIO (GERADOR)"), topPanel);
     lblOut->setObjectName(QStringLiteral("sectionLabel"));
     cbOutputDevice_ = new QComboBox(topPanel);
     cbOutputDevice_->setMinimumWidth(195);
@@ -162,20 +164,20 @@ void MainWindow::buildUi() {
 
     btnRefreshDevs_ = new QPushButton(QStringLiteral("⟳"), topPanel);
     btnRefreshDevs_->setMaximumWidth(34);
-    btnRefreshDevs_->setToolTip(QStringLiteral("Atualizar lista de microfones e interfaces de áudio USB/WASAPI"));
+    btnRefreshDevs_->setToolTip(trUi("Atualizar lista de microfones e interfaces de áudio USB/WASAPI"));
     topLayout->addWidget(btnRefreshDevs_);
 
     auto* wfCol = new QVBoxLayout();
     wfCol->setSpacing(2);
-    auto* lblWf = new QLabel(QStringLiteral("TIPO DE SINAL"), topPanel);
+    auto* lblWf = new QLabel(trUi("TIPO DE SINAL"), topPanel);
     lblWf->setObjectName(QStringLiteral("sectionLabel"));
     auto* wfRow = new QHBoxLayout();
     wfRow->setSpacing(4);
     cbWaveform_ = new QComboBox(topPanel);
-    cbWaveform_->addItem(QStringLiteral("Pink Noise (-3 dB/oct)"), static_cast<int>(dsp::GeneratorWaveform::PinkNoise));
-    cbWaveform_->addItem(QStringLiteral("P-Noise (Periódico FFT)"), static_cast<int>(dsp::GeneratorWaveform::PeriodicPink));
-    cbWaveform_->addItem(QStringLiteral("Senoide (Sine)"), static_cast<int>(dsp::GeneratorWaveform::Sine));
-    cbWaveform_->addItem(QStringLiteral("Sweep Log (20-20k)"), static_cast<int>(dsp::GeneratorWaveform::LogSweep));
+    cbWaveform_->addItem(trUi("Pink Noise (-3 dB/oct)"), static_cast<int>(dsp::GeneratorWaveform::PinkNoise));
+    cbWaveform_->addItem(trUi("P-Noise (Periódico FFT)"), static_cast<int>(dsp::GeneratorWaveform::PeriodicPink));
+    cbWaveform_->addItem(trUi("Senoide (Sine)"), static_cast<int>(dsp::GeneratorWaveform::Sine));
+    cbWaveform_->addItem(trUi("Sweep Log (20-20k)"), static_cast<int>(dsp::GeneratorWaveform::LogSweep));
     if (const int idx = cbWaveform_->findData(static_cast<int>(config_.generatorWaveform)); idx >= 0) {
         cbWaveform_->setCurrentIndex(idx);
     }
@@ -192,19 +194,19 @@ void MainWindow::buildUi() {
     wfCol->addLayout(wfRow);
     topLayout->addLayout(wfCol);
 
-    btnPinkNoise_ = new QPushButton(QStringLiteral("GERAR PINK NOISE"), topPanel);
+    btnPinkNoise_ = new QPushButton(trUi("GERAR PINK NOISE"), topPanel);
     btnPinkNoise_->setObjectName(QStringLiteral("btnPinkNoise"));
     btnPinkNoise_->setProperty("active", false);
     btnPinkNoise_->setMinimumWidth(182);
     topLayout->addWidget(btnPinkNoise_);
 
-    btnStopPink_ = new QPushButton(QStringLiteral("Parar"), topPanel);
+    btnStopPink_ = new QPushButton(trUi("Parar"), topPanel);
     btnStopPink_->setEnabled(false);
     topLayout->addWidget(btnStopPink_);
 
     auto* pinkVolCol = new QVBoxLayout();
     pinkVolCol->setSpacing(2);
-    lblPinkVol_ = new QLabel(QStringLiteral("Nível: %1 dBFS").arg(config_.pinkNoiseGainDb, 0, 'f', 1), topPanel);
+    lblPinkVol_ = new QLabel(trUi("Nível: %1 dBFS").arg(config_.pinkNoiseGainDb, 0, 'f', 1), topPanel);
     lblPinkVol_->setObjectName(QStringLiteral("sectionLabel"));
     slPinkVol_ = new QSlider(Qt::Horizontal, topPanel);
     slPinkVol_->setRange(static_cast<int>(dsp::PinkNoiseGenerator::kMinGainDb * 2),
@@ -218,12 +220,19 @@ void MainWindow::buildUi() {
 
     topLayout->addStretch(1);
 
-    btnRawAudio_ = new QPushButton(QStringLiteral("Áudio Cru"), topPanel);
-    btnRawAudio_->setToolTip(QStringLiteral("Diagnóstico RAW/APOs, forçar WASAPI Exclusive, detector de AGC e abrir Som do Windows"));
-    btnSettings_ = new QPushButton(QStringLiteral("Configurações"), topPanel);
-    btnAbout_ = new QPushButton(QStringLiteral("Sobre"), topPanel);
-    btnAbout_->setToolTip(QStringLiteral("Informações do PA Analyzer, autor, versão v%1 e atualização automática via GitHub")
+    const QString langTag = (core::i18n::activeLanguage() == core::i18n::ActiveLanguage::EnUS)
+        ? QStringLiteral("🌐 EN")
+        : (core::i18n::activeLanguage() == core::i18n::ActiveLanguage::Es ? QStringLiteral("🌐 ES") : QStringLiteral("🌐 PT"));
+    btnLanguage_ = new QPushButton(langTag, topPanel);
+    btnLanguage_->setToolTip(trUi("Idioma / Language / Idioma"));
+
+    btnRawAudio_ = new QPushButton(trUi("Áudio Cru"), topPanel);
+    btnRawAudio_->setToolTip(trUi("Diagnóstico RAW/APOs, forçar WASAPI Exclusive, detector de AGC e abrir Som do Windows"));
+    btnSettings_ = new QPushButton(trUi("Configurações"), topPanel);
+    btnAbout_ = new QPushButton(trUi("Sobre"), topPanel);
+    btnAbout_->setToolTip(trUi("Informações do PA Analyzer, autor, versão v%1 e atualização automática via GitHub")
                               .arg(QString::fromUtf8(core::kAppVersion)));
+    topLayout->addWidget(btnLanguage_);
     topLayout->addWidget(btnRawAudio_);
     topLayout->addWidget(btnSettings_);
     topLayout->addWidget(btnAbout_);
@@ -246,34 +255,34 @@ void MainWindow::buildUi() {
     modeLayout->setSpacing(8);
 
     cbViewMode_ = new QComboBox(modePanel);
-    cbViewMode_->addItem(QStringLiteral("Modo: RTA / Espectro"), static_cast<int>(audio::AnalyzerViewMode::RtaSpectrum));
-    cbViewMode_->addItem(QStringLiteral("Modo: Transfer Function H1 (Dual-CH)"), static_cast<int>(audio::AnalyzerViewMode::TransferFunction));
-    cbViewMode_->addItem(QStringLiteral("Modo: Decibelímetro (SPL / Alarme)"), static_cast<int>(audio::AnalyzerViewMode::DecibelMeter));
+    cbViewMode_->addItem(trUi("Modo: RTA / Espectro"), static_cast<int>(audio::AnalyzerViewMode::RtaSpectrum));
+    cbViewMode_->addItem(trUi("Modo: Transfer Function H1 (Dual-CH)"), static_cast<int>(audio::AnalyzerViewMode::TransferFunction));
+    cbViewMode_->addItem(trUi("Modo: Decibelímetro (SPL / Alarme)"), static_cast<int>(audio::AnalyzerViewMode::DecibelMeter));
     if (const int idx = cbViewMode_->findData(static_cast<int>(config_.viewMode)); idx >= 0) {
         cbViewMode_->setCurrentIndex(idx);
     }
     modeLayout->addWidget(cbViewMode_);
 
     cbRtaMode_ = new QComboBox(modePanel);
-    cbRtaMode_->addItem(QStringLiteral("FFT Pura"), static_cast<int>(dsp::RtaMode::RawFft));
-    cbRtaMode_->addItem(QStringLiteral("RTA 1/1 Oitava (Barras)"), static_cast<int>(dsp::RtaMode::Octave1_1));
-    cbRtaMode_->addItem(QStringLiteral("RTA 1/3 Oitava (Barras)"), static_cast<int>(dsp::RtaMode::Octave1_3));
-    cbRtaMode_->addItem(QStringLiteral("Suavizado 1/6 Oitava"), static_cast<int>(dsp::RtaMode::Smooth1_6));
-    cbRtaMode_->addItem(QStringLiteral("Suavizado 1/12 Oitava"), static_cast<int>(dsp::RtaMode::Smooth1_12));
-    cbRtaMode_->addItem(QStringLiteral("Suavizado 1/24 Oitava"), static_cast<int>(dsp::RtaMode::Smooth1_24));
-    cbRtaMode_->addItem(QStringLiteral("Suavizado 1/48 Oitava"), static_cast<int>(dsp::RtaMode::Smooth1_48));
+    cbRtaMode_->addItem(trUi("FFT Pura"), static_cast<int>(dsp::RtaMode::RawFft));
+    cbRtaMode_->addItem(trUi("RTA 1/1 Oitava (Barras)"), static_cast<int>(dsp::RtaMode::Octave1_1));
+    cbRtaMode_->addItem(trUi("RTA 1/3 Oitava (Barras)"), static_cast<int>(dsp::RtaMode::Octave1_3));
+    cbRtaMode_->addItem(trUi("Suavizado 1/6 Oitava"), static_cast<int>(dsp::RtaMode::Smooth1_6));
+    cbRtaMode_->addItem(trUi("Suavizado 1/12 Oitava"), static_cast<int>(dsp::RtaMode::Smooth1_12));
+    cbRtaMode_->addItem(trUi("Suavizado 1/24 Oitava"), static_cast<int>(dsp::RtaMode::Smooth1_24));
+    cbRtaMode_->addItem(trUi("Suavizado 1/48 Oitava"), static_cast<int>(dsp::RtaMode::Smooth1_48));
     if (const int idx = cbRtaMode_->findData(static_cast<int>(config_.rtaMode)); idx >= 0) {
         cbRtaMode_->setCurrentIndex(idx);
     }
     modeLayout->addWidget(cbRtaMode_);
 
     cbAvgPreset_ = new QComboBox(modePanel);
-    cbAvgPreset_->addItem(QStringLiteral("Média: Fast (125 ms)"), 125);
-    cbAvgPreset_->addItem(QStringLiteral("Média: Slow (1.0 s)"), 1000);
-    cbAvgPreset_->addItem(QStringLiteral("Média: 500 ms"), 500);
-    cbAvgPreset_->addItem(QStringLiteral("Média: Rápida (50 ms)"), 50);
-    cbAvgPreset_->addItem(QStringLiteral("Média: Infinita (FIFO)"), -1);
-    cbAvgPreset_->addItem(QStringLiteral("Sem Média"), 0);
+    cbAvgPreset_->addItem(trUi("Média: Fast (125 ms)"), 125);
+    cbAvgPreset_->addItem(trUi("Média: Slow (1.0 s)"), 1000);
+    cbAvgPreset_->addItem(trUi("Média: 500 ms"), 500);
+    cbAvgPreset_->addItem(trUi("Média: Rápida (50 ms)"), 50);
+    cbAvgPreset_->addItem(trUi("Média: Infinita (FIFO)"), -1);
+    cbAvgPreset_->addItem(trUi("Sem Média"), 0);
     if (config_.infiniteAveraging) {
         cbAvgPreset_->setCurrentIndex(4);
     } else if (std::abs(config_.averagingTimeMs - 1000.0f) < 30.0f) {
@@ -282,15 +291,15 @@ void MainWindow::buildUi() {
     modeLayout->addWidget(cbAvgPreset_);
 
     cbWeighting_ = new QComboBox(modePanel);
-    cbWeighting_->addItem(QStringLiteral("Pond: Z (Flat)"), static_cast<int>(dsp::filters::WeightingCurve::Z));
-    cbWeighting_->addItem(QStringLiteral("Pond: A (dBA)"), static_cast<int>(dsp::filters::WeightingCurve::A));
-    cbWeighting_->addItem(QStringLiteral("Pond: C (dBC)"), static_cast<int>(dsp::filters::WeightingCurve::C));
+    cbWeighting_->addItem(trUi("Pond: Z (Flat)"), static_cast<int>(dsp::filters::WeightingCurve::Z));
+    cbWeighting_->addItem(trUi("Pond: A (dBA)"), static_cast<int>(dsp::filters::WeightingCurve::A));
+    cbWeighting_->addItem(trUi("Pond: C (dBC)"), static_cast<int>(dsp::filters::WeightingCurve::C));
     if (const int idx = cbWeighting_->findData(static_cast<int>(config_.weighting)); idx >= 0) {
         cbWeighting_->setCurrentIndex(idx);
     }
     modeLayout->addWidget(cbWeighting_);
 
-    btnSpectrogram_ = new QPushButton(QStringLiteral("Espectrograma"), modePanel);
+    btnSpectrogram_ = new QPushButton(trUi("Espectrograma"), modePanel);
     btnSpectrogram_->setCheckable(true);
     btnSpectrogram_->setChecked(config_.showSpectrogram);
     modeLayout->addWidget(btnSpectrogram_);
@@ -302,16 +311,16 @@ void MainWindow::buildUi() {
     tfRow->setSpacing(6);
 
     cbRefSource_ = new QComboBox(tfControlsBox_);
-    cbRefSource_->addItem(QStringLiteral("Ref: Ch 2 (Interface)"), static_cast<int>(audio::ReferenceSource::InputChannel1));
-    cbRefSource_->addItem(QStringLiteral("Ref: Ch 1 (Interface)"), static_cast<int>(audio::ReferenceSource::InputChannel0));
-    cbRefSource_->addItem(QStringLiteral("Ref: Gerador Interno"), static_cast<int>(audio::ReferenceSource::InternalGenerator));
+    cbRefSource_->addItem(trUi("Ref: Ch 2 (Interface)"), static_cast<int>(audio::ReferenceSource::InputChannel1));
+    cbRefSource_->addItem(trUi("Ref: Ch 1 (Interface)"), static_cast<int>(audio::ReferenceSource::InputChannel0));
+    cbRefSource_->addItem(trUi("Ref: Gerador Interno"), static_cast<int>(audio::ReferenceSource::InternalGenerator));
     if (const int idx = cbRefSource_->findData(static_cast<int>(config_.referenceSource)); idx >= 0) {
         cbRefSource_->setCurrentIndex(idx);
     }
 
-    btnAutoDelay_ = new QPushButton(QStringLiteral("Auto Delay (Find)"), tfControlsBox_);
+    btnAutoDelay_ = new QPushButton(trUi("Auto Delay (Find)"), tfControlsBox_);
     btnAutoDelay_->setObjectName(QStringLiteral("btnStart"));
-    btnAutoDelay_->setToolTip(QStringLiteral("Calcula via GCC-PHAT o atraso acústico em ms/metros e alinha a curva de Fase automaticamente"));
+    btnAutoDelay_->setToolTip(trUi("Calcula via GCC-PHAT o atraso acústico em ms/metros e alinha a curva de Fase automaticamente"));
 
     spRefDelay_ = new QDoubleSpinBox(tfControlsBox_);
     spRefDelay_->setRange(-500.0, 500.0);
@@ -319,9 +328,9 @@ void MainWindow::buildUi() {
     spRefDelay_->setSingleStep(0.25);
     spRefDelay_->setSuffix(QStringLiteral(" ms"));
     spRefDelay_->setValue(config_.referenceDelayMs);
-    spRefDelay_->setToolTip(QStringLiteral("Atraso de compensação aplicado ao canal de referência"));
+    spRefDelay_->setToolTip(trUi("Atraso de compensação aplicado ao canal de referência"));
 
-    btnResetTf_ = new QPushButton(QStringLiteral("Reset TF"), tfControlsBox_);
+    btnResetTf_ = new QPushButton(trUi("Reset TF"), tfControlsBox_);
 
     tfRow->addWidget(cbRefSource_);
     tfRow->addWidget(btnAutoDelay_);
@@ -332,25 +341,25 @@ void MainWindow::buildUi() {
     modeLayout->addStretch(1);
 
     // Trace Capture, Pre-Event Feedback Finder & Aguinaldo Ramos PA Alignment Assistant
-    btnFeedbackFinder_ = new QPushButton(QStringLiteral("Caça-Microfonia"), modePanel);
+    btnFeedbackFinder_ = new QPushButton(trUi("Caça-Microfonia"), modePanel);
     btnFeedbackFinder_->setCheckable(true);
-    btnFeedbackFinder_->setToolTip(QStringLiteral("Destaca em tempo real os Top 5 picos estreitos de microfonia (F1..F5) e o fader GEQ 1/3 de oitava exato para corte"));
+    btnFeedbackFinder_->setToolTip(trUi("Destaca em tempo real os Top 5 picos estreitos de microfonia (F1..F5) e o fader GEQ 1/3 de oitava exato para corte"));
 
-    btnAlignmentAssistant_ = new QPushButton(QStringLiteral("Assistente PA (Guia)"), modePanel);
+    btnAlignmentAssistant_ = new QPushButton(trUi("Assistente PA (Guia)"), modePanel);
     btnAlignmentAssistant_->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: #16324A; border: 1px solid #29B6F6; color: #AEEBFF; font-weight: bold; padding: 4px 10px; border-radius: 5px; }"
         "QPushButton:hover { background-color: #1D4363; }"));
-    btnAlignmentAssistant_->setToolTip(QStringLiteral("Checklist Guiado (5 etapas), Calculadoras Delay 3ms/m + Cardioide, Polaridade Sub+Top, Cobertura e Caça-Microfonia"));
+    btnAlignmentAssistant_->setToolTip(trUi("Checklist Guiado (5 etapas), Calculadoras Delay 3ms/m + Cardioide, Polaridade Sub+Top, Cobertura e Caça-Microfonia"));
 
-    btnOsmLab_ = new QPushButton(QStringLiteral("Lab OSM"), modePanel);
+    btnOsmLab_ = new QPushButton(trUi("Lab OSM"), modePanel);
     btnOsmLab_->setStyleSheet(QStringLiteral(
         "QPushButton { background-color: #2A1940; border: 1px solid #AB47BC; color: #F3D1FF; font-weight: bold; padding: 4px 10px; border-radius: 5px; }"
         "QPushButton:hover { background-color: #382257; }"));
-    btnOsmLab_->setToolTip(QStringLiteral("Soma Vetorial (A±B), Modelador EQ/Crossover, IR Linear/ETC + Group Delay + WAV e API Remota Wi-Fi"));
+    btnOsmLab_->setToolTip(trUi("Soma Vetorial (A±B), Modelador EQ/Crossover, IR Linear/ETC + Group Delay + WAV e API Remota Wi-Fi"));
 
-    btnCaptureTrace_ = new QPushButton(QStringLiteral("Capturar Trace [Espaço]"), modePanel);
-    btnCaptureTrace_->setToolTip(QStringLiteral("Congela uma memória da curva atual na tela (atalho: Barra de Espaço)"));
-    btnTracesMenu_ = new QPushButton(QStringLiteral("Traces / Alvo / CSV ▾"), modePanel);
+    btnCaptureTrace_ = new QPushButton(trUi("Capturar Trace [Espaço]"), modePanel);
+    btnCaptureTrace_->setToolTip(trUi("Congela uma memória da curva atual na tela (atalho: Barra de Espaço)"));
+    btnTracesMenu_ = new QPushButton(trUi("Traces / Alvo / CSV ▾"), modePanel);
 
     modeLayout->addWidget(btnFeedbackFinder_);
     modeLayout->addWidget(btnAlignmentAssistant_);
@@ -362,7 +371,7 @@ void MainWindow::buildUi() {
 
     // Integrated mic warning banner
     lblMicWarning_ = new QLabel(
-        QStringLiteral("⚠ Microfone integrado detectado: para alinhamento profissional de PA e fase/delay real, utilize interface USB de 2 canais + microfone de medição."),
+        trUi("⚠ Microfone integrado detectado: para alinhamento profissional de PA e fase/delay real, utilize interface USB de 2 canais + microfone de medição."),
         central);
     lblMicWarning_->setStyleSheet(QStringLiteral(
         "background-color: #2B220A; border: 1px solid #806214; border-radius: 5px; "
@@ -400,22 +409,22 @@ void MainWindow::buildUi() {
     botLayout->setContentsMargins(10, 6, 10, 6);
     botLayout->setSpacing(8);
 
-    btnStart_ = new QPushButton(QStringLiteral("Iniciar Captura"), botPanel);
+    btnStart_ = new QPushButton(trUi("Iniciar Captura"), botPanel);
     btnStart_->setObjectName(QStringLiteral("btnStart"));
-    btnStop_ = new QPushButton(QStringLiteral("Parar"), botPanel);
+    btnStop_ = new QPushButton(trUi("Parar"), botPanel);
     btnStop_->setObjectName(QStringLiteral("btnStop"));
     btnStop_->setEnabled(false);
 
-    btnPause_ = new QPushButton(QStringLiteral("Pausar Análise"), botPanel);
+    btnPause_ = new QPushButton(trUi("Pausar Análise"), botPanel);
     btnPause_->setObjectName(QStringLiteral("btnPause"));
     btnPause_->setProperty("paused", false);
     btnPause_->setEnabled(false);
 
-    btnClearPeak_ = new QPushButton(QStringLiteral("Limpar Peak Hold"), botPanel);
-    btnResetGraph_ = new QPushButton(QStringLiteral("Resetar Gráfico"), botPanel);
-    btnZoomIn_ = new QPushButton(QStringLiteral("Zoom +"), botPanel);
-    btnZoomOut_ = new QPushButton(QStringLiteral("Zoom -"), botPanel);
-    btnFitView_ = new QPushButton(QStringLiteral("Ajustar"), botPanel);
+    btnClearPeak_ = new QPushButton(trUi("Limpar Peak Hold"), botPanel);
+    btnResetGraph_ = new QPushButton(trUi("Resetar Gráfico"), botPanel);
+    btnZoomIn_ = new QPushButton(trUi("Zoom +"), botPanel);
+    btnZoomOut_ = new QPushButton(trUi("Zoom -"), botPanel);
+    btnFitView_ = new QPushButton(trUi("Ajustar"), botPanel);
 
     botLayout->addWidget(btnStart_);
     botLayout->addWidget(btnStop_);
@@ -445,11 +454,11 @@ void MainWindow::buildUi() {
     setCentralWidget(central);
 
     // Status bar
-    lblCaptureBadge_ = new QLabel(QStringLiteral("● PARADO"), this);
+    lblCaptureBadge_ = new QLabel(trUi("● PARADO"), this);
     lblCaptureBadge_->setObjectName(QStringLiteral("statusBadge"));
-    lblPinkBadge_ = new QLabel(QStringLiteral("GERADOR: OFF"), this);
+    lblPinkBadge_ = new QLabel(trUi("GERADOR: OFF"), this);
     lblPinkBadge_->setObjectName(QStringLiteral("statusBadge"));
-    lblCursorReadout_ = new QLabel(QStringLiteral("Cursor: — Hz  |  —"), this);
+    lblCursorReadout_ = new QLabel(trUi("Cursor: — Hz  |  —"), this);
     lblCursorReadout_->setObjectName(QStringLiteral("readoutLabel"));
 
     statusBar()->addWidget(lblCaptureBadge_);
@@ -521,6 +530,7 @@ void MainWindow::buildUi() {
     connect(btnZoomOut_, &QPushButton::clicked, spectrumWidget_, &SpectrumWidget::zoomOut);
     connect(btnFitView_, &QPushButton::clicked, spectrumWidget_, &SpectrumWidget::fitToSignal);
     connect(btnRefreshDevs_, &QPushButton::clicked, this, &MainWindow::refreshDeviceLists);
+    connect(btnLanguage_, &QPushButton::clicked, this, &MainWindow::onShowLanguageMenu);
     connect(btnRawAudio_, &QPushButton::clicked, this, &MainWindow::onOpenRawAudioDialog);
     connect(btnSettings_, &QPushButton::clicked, this, &MainWindow::onOpenSettings);
     connect(btnAbout_, &QPushButton::clicked, this, &MainWindow::onOpenAbout);
@@ -580,7 +590,7 @@ void MainWindow::refreshDeviceLists() {
     for (int i = 0; i < static_cast<int>(inputs.size()); ++i) {
         const auto& dev = inputs[i];
         QString label = QString::fromStdString(dev.name);
-        if (dev.isDefault) label += QStringLiteral(" (Padrão)");
+        if (dev.isDefault) label += trUi(" (Padrão)");
         cbInputDevice_->addItem(label, QString::fromStdString(dev.id));
         cbInputDevice_->setItemData(i, dev.likelyIntegratedMic, Qt::UserRole + 1);
         cbInputDevice_->setItemData(i, dev.sysFxDisabled, Qt::UserRole + 2);
@@ -600,7 +610,7 @@ void MainWindow::refreshDeviceLists() {
     for (int i = 0; i < static_cast<int>(outputs.size()); ++i) {
         const auto& dev = outputs[i];
         QString label = QString::fromStdString(dev.name);
-        if (dev.isDefault) label += QStringLiteral(" (Padrão)");
+        if (dev.isDefault) label += trUi(" (Padrão)");
         cbOutputDevice_->addItem(label, QString::fromStdString(dev.id));
         if ((!config_.outputDeviceId.empty() && dev.id == config_.outputDeviceId)
             || (config_.outputDeviceId.empty() && dev.isDefault)) {
@@ -621,7 +631,7 @@ void MainWindow::updateIntegratedMicWarning() {
     const bool likelyInternal = cbInputDevice_->currentData(Qt::UserRole + 1).toBool();
     if (agcDetector_.isSuspected()) {
         lblMicWarning_->setText(
-            QStringLiteral("⚠ POSSÍVEL COMPRESSÃO/AGC DETECTADA: o nível caiu ~%1 dB em poucos segundos de sinal contínuo. "
+            trUi("⚠ POSSÍVEL COMPRESSÃO/AGC DETECTADA: o nível caiu ~%1 dB em poucos segundos de sinal contínuo. "
                            "Clique em \"Áudio Cru\" para forçar WASAPI Exclusive ou desativar Aprimoramentos de Áudio do Windows.")
                 .arg(agcDetector_.detectedDropDb(), 0, 'f', 1));
         lblMicWarning_->setVisible(true);
@@ -629,7 +639,7 @@ void MainWindow::updateIntegratedMicWarning() {
     }
     if (likelyInternal && cbInputDevice_->count() > 0) {
         lblMicWarning_->setText(
-            QStringLiteral("⚠ Microfone integrado/webcam detectado: pode conter DSP/supressão de ruído interna. "
+            trUi("⚠ Microfone integrado/webcam detectado: pode conter DSP/supressão de ruído interna. "
                            "Use \"Áudio Cru\" (Exclusive/RAW) ou interface USB de medição para alinhamento profissional."));
         lblMicWarning_->setVisible(true);
         return;
@@ -658,7 +668,7 @@ void MainWindow::onStartCapture() {
     config_.inputDeviceId = cbInputDevice_->currentData().toString().toStdString();
     agcDetector_.reset();
     paused_ = false;
-    btnPause_->setText(QStringLiteral("Pausar Análise"));
+    btnPause_->setText(trUi("Pausar Análise"));
     btnPause_->setProperty("paused", false);
     btnPause_->style()->unpolish(btnPause_);
     btnPause_->style()->polish(btnPause_);
@@ -677,7 +687,7 @@ void MainWindow::onStopCapture() {
     btnStart_->setEnabled(true);
     btnStop_->setEnabled(false);
     btnPause_->setEnabled(false);
-    btnPause_->setText(QStringLiteral("Pausar Análise"));
+    btnPause_->setText(trUi("Pausar Análise"));
     btnPause_->setProperty("paused", false);
     btnPause_->style()->unpolish(btnPause_);
     btnPause_->style()->polish(btnPause_);
@@ -686,7 +696,7 @@ void MainWindow::onStopCapture() {
 
 void MainWindow::onTogglePause() {
     paused_ = !paused_;
-    btnPause_->setText(paused_ ? QStringLiteral("Continuar Análise") : QStringLiteral("Pausar Análise"));
+    btnPause_->setText(paused_ ? trUi("Continuar Análise") : trUi("Pausar Análise"));
     btnPause_->setProperty("paused", paused_);
     btnPause_->style()->unpolish(btnPause_);
     btnPause_->style()->polish(btnPause_);
@@ -710,7 +720,7 @@ void MainWindow::onStopPinkNoise() {
 
 void MainWindow::onPinkNoiseVolumeChanged(int value) {
     config_.pinkNoiseGainDb = static_cast<float>(value) * 0.5f;
-    lblPinkVol_->setText(QStringLiteral("Nível: %1 dBFS").arg(config_.pinkNoiseGainDb, 0, 'f', 1));
+    lblPinkVol_->setText(trUi("Nível: %1 dBFS").arg(config_.pinkNoiseGainDb, 0, 'f', 1));
     engine_.setPinkNoiseGainDb(config_.pinkNoiseGainDb);
 }
 
@@ -721,8 +731,8 @@ void MainWindow::onGeneratorWaveformChanged(int) {
     engine_.setGeneratorWaveform(wf);
     if (!engine_.isPinkNoiseActive()) {
         btnPinkNoise_->setText(wf == dsp::GeneratorWaveform::PinkNoise
-            ? QStringLiteral("GERAR PINK NOISE")
-            : QStringLiteral("GERAR SINAL"));
+            ? trUi("GERAR PINK NOISE")
+            : trUi("GERAR SINAL"));
     }
 }
 
@@ -827,18 +837,18 @@ void MainWindow::onShowTracesMenu() {
         menu.addSeparator();
     }
 
-    QAction* actSpatialAvg = menu.addAction(QStringLiteral("Criar Média Espacial dos Traces Visíveis"));
+    QAction* actSpatialAvg = menu.addAction(trUi("Criar Média Espacial dos Traces Visíveis"));
     connect(actSpatialAvg, &QAction::triggered, this, [this]() {
         const bool isTf = (config_.viewMode == audio::AnalyzerViewMode::TransferFunction);
         if (!traceManager_.createSpatialAverage(isTf)) {
-            QMessageBox::information(this, QStringLiteral("Média Espacial"),
-                                     QStringLiteral("Capture pelo menos 2 traces visíveis no modo atual para calcular a média espacial."));
+            QMessageBox::information(this, trUi("Média Espacial"),
+                                     trUi("Capture pelo menos 2 traces visíveis no modo atual para calcular a média espacial."));
         }
         spectrumWidget_->update();
     });
 
     // Target Curve submenu
-    QMenu* targetMenu = menu.addMenu(QStringLiteral("Target Curve (Curva-Alvo)"));
+    QMenu* targetMenu = menu.addMenu(trUi("Target Curve (Curva-Alvo)"));
     auto addTargetOpt = [&](const QString& label, core::TargetCurvePreset preset) {
         QAction* a = targetMenu->addAction(label);
         a->setCheckable(true);
@@ -850,14 +860,14 @@ void MainWindow::onShowTracesMenu() {
             spectrumWidget_->update();
         });
     };
-    addTargetOpt(QStringLiteral("Desligada"), core::TargetCurvePreset::Off);
-    addTargetOpt(QStringLiteral("Referência Plana (Flat)"), core::TargetCurvePreset::Flat);
-    addTargetOpt(QStringLiteral("House Curve PA (+LF Contour / -HF Tilt)"), core::TargetCurvePreset::PaHouseCurve);
+    addTargetOpt(trUi("Desligada"), core::TargetCurvePreset::Off);
+    addTargetOpt(trUi("Referência Plana (Flat)"), core::TargetCurvePreset::Flat);
+    addTargetOpt(trUi("House Curve PA (+LF Contour / -HF Tilt)"), core::TargetCurvePreset::PaHouseCurve);
 
-    QAction* actLoadTargetCsv = targetMenu->addAction(QStringLiteral("Carregar Target Curve de CSV..."));
+    QAction* actLoadTargetCsv = targetMenu->addAction(trUi("Carregar Target Curve de CSV..."));
     connect(actLoadTargetCsv, &QAction::triggered, this, [this]() {
-        const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Carregar Target Curve CSV"), QString(),
-                                                          QStringLiteral("Arquivos CSV (*.csv);;Todos (*.*)"));
+        const QString path = QFileDialog::getOpenFileName(this, trUi("Carregar Target Curve CSV"), QString(),
+                                                          trUi("Arquivos CSV (*.csv);;Todos (*.*)"));
         if (!path.isEmpty()) {
             traceManager_.loadCustomTargetCsv(path.toStdString());
             spectrumWidget_->update();
@@ -866,34 +876,34 @@ void MainWindow::onShowTracesMenu() {
 
     menu.addSeparator();
 
-    QAction* actExportLive = menu.addAction(QStringLiteral("Exportar Medição Atual (.csv)..."));
+    QAction* actExportLive = menu.addAction(trUi("Exportar Medição Atual (.csv)..."));
     connect(actExportLive, &QAction::triggered, this, [this]() {
         if (!hasSpectrumFrame_) return;
-        const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exportar Espectro CSV"),
+        const QString path = QFileDialog::getSaveFileName(this, trUi("Exportar Espectro CSV"),
                                                           QStringLiteral("medicao_pa.csv"),
-                                                          QStringLiteral("Arquivos CSV (*.csv)"));
+                                                          trUi("Arquivos CSV (*.csv)"));
         if (!path.isEmpty()) {
             core::TraceManager::exportRtaCsv(path.toStdString(), lastFrame_, config_.splOffsetDb, config_.splCalibrated);
         }
     });
 
     if (!traces.empty()) {
-        QAction* actExportTrace = menu.addAction(QStringLiteral("Exportar Último Trace Salvo (.csv)..."));
+        QAction* actExportTrace = menu.addAction(trUi("Exportar Último Trace Salvo (.csv)..."));
         connect(actExportTrace, &QAction::triggered, this, [this]() {
             if (traceManager_.traces().empty()) return;
-            const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exportar Trace CSV"),
+            const QString path = QFileDialog::getSaveFileName(this, trUi("Exportar Trace CSV"),
                                                               QStringLiteral("trace_pa.csv"),
-                                                              QStringLiteral("Arquivos CSV (*.csv)"));
+                                                              trUi("Arquivos CSV (*.csv)"));
             if (!path.isEmpty()) {
                 core::TraceManager::exportTraceCsv(path.toStdString(), traceManager_.traces().back());
             }
         });
-        QAction* actExportFrd = menu.addAction(QStringLiteral("Exportar Último Trace Salvo (.frd)..."));
+        QAction* actExportFrd = menu.addAction(trUi("Exportar Último Trace Salvo (.frd)..."));
         connect(actExportFrd, &QAction::triggered, this, [this]() {
             if (traceManager_.traces().empty()) return;
-            const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exportar Trace FRD"),
+            const QString path = QFileDialog::getSaveFileName(this, trUi("Exportar Trace FRD"),
                                                               QStringLiteral("trace_pa.frd"),
-                                                              QStringLiteral("Frequency Response Data (*.frd)"));
+                                                              trUi("Frequency Response Data (*.frd)"));
             if (!path.isEmpty()) {
                 core::TraceManager::exportTraceFrd(path.toStdString(), traceManager_.traces().back());
             }
@@ -901,29 +911,29 @@ void MainWindow::onShowTracesMenu() {
     }
 
     menu.addSeparator();
-    QAction* actSaveProj = menu.addAction(QStringLiteral("Salvar Projeto Completo (.paproj)..."));
+    QAction* actSaveProj = menu.addAction(trUi("Salvar Projeto Completo (.paproj)..."));
     connect(actSaveProj, &QAction::triggered, this, [this]() {
-        const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Salvar Projeto PA Analyzer"),
+        const QString path = QFileDialog::getSaveFileName(this, trUi("Salvar Projeto PA Analyzer"),
                                                           QStringLiteral("evento_pa.paproj"),
-                                                          QStringLiteral("Projeto PA Analyzer (*.paproj)"));
+                                                          trUi("Projeto PA Analyzer (*.paproj)"));
         if (!path.isEmpty() && !traceManager_.saveProjectJson(path.toStdString())) {
-            QMessageBox::warning(this, QStringLiteral("Projeto"), QStringLiteral("Falha ao salvar o arquivo .paproj."));
+            QMessageBox::warning(this, trUi("Projeto"), trUi("Falha ao salvar o arquivo .paproj."));
         }
     });
-    QAction* actOpenProj = menu.addAction(QStringLiteral("Abrir Projeto Completo (.paproj)..."));
+    QAction* actOpenProj = menu.addAction(trUi("Abrir Projeto Completo (.paproj)..."));
     connect(actOpenProj, &QAction::triggered, this, [this]() {
-        const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Abrir Projeto PA Analyzer"),
-                                                          QString(), QStringLiteral("Projeto PA Analyzer (*.paproj)"));
+        const QString path = QFileDialog::getOpenFileName(this, trUi("Abrir Projeto PA Analyzer"),
+                                                          QString(), trUi("Projeto PA Analyzer (*.paproj)"));
         if (!path.isEmpty() && traceManager_.loadProjectJson(path.toStdString())) {
             spectrumWidget_->update();
             if (osmLabDialog_) osmLabDialog_->refreshTraceLists();
         }
     });
 
-    QAction* actImportCsv = menu.addAction(QStringLiteral("Importar Trace de CSV..."));
+    QAction* actImportCsv = menu.addAction(trUi("Importar Trace de CSV..."));
     connect(actImportCsv, &QAction::triggered, this, [this]() {
-        const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Importar Trace CSV"), QString(),
-                                                          QStringLiteral("Arquivos CSV (*.csv);;Todos (*.*)"));
+        const QString path = QFileDialog::getOpenFileName(this, trUi("Importar Trace CSV"), QString(),
+                                                          trUi("Arquivos CSV (*.csv);;Todos (*.*)"));
         if (!path.isEmpty() && traceManager_.importTraceCsv(path.toStdString())) {
             spectrumWidget_->update();
         }
@@ -931,7 +941,7 @@ void MainWindow::onShowTracesMenu() {
 
     if (!traces.empty()) {
         menu.addSeparator();
-        QAction* actClearAll = menu.addAction(QStringLiteral("Limpar Todos os Traces"));
+        QAction* actClearAll = menu.addAction(trUi("Limpar Todos os Traces"));
         connect(actClearAll, &QAction::triggered, this, [this]() {
             traceManager_.clearAll();
             spectrumWidget_->update();
@@ -1028,7 +1038,7 @@ void MainWindow::onOpenSplCalibration() {
 void MainWindow::onOpenFloatingDecibelMeter() {
     if (!floatingDecibelDialog_) {
         floatingDecibelDialog_ = new QDialog(this);
-        floatingDecibelDialog_->setWindowTitle(QStringLiteral("Decibelímetro FOH (Janela Destacada) — PA Analyzer Pro"));
+        floatingDecibelDialog_->setWindowTitle(trUi("Decibelímetro FOH (Janela Destacada) — PA Analyzer Pro"));
         floatingDecibelDialog_->resize(920, 560);
         floatingDecibelDialog_->setMinimumSize(680, 430);
 
@@ -1081,9 +1091,31 @@ void MainWindow::onOpenAbout() {
     dlg.exec();
 }
 
+void MainWindow::onShowLanguageMenu() {
+    QMenu menu(this);
+    auto addLang = [&](const QString& label, core::i18n::LanguagePref pref) {
+        QAction* act = menu.addAction(label);
+        act->setCheckable(true);
+        act->setChecked(config_.languagePref == pref);
+        connect(act, &QAction::triggered, this, [this, pref]() {
+            if (config_.languagePref == pref) return;
+            config_.languagePref = pref;
+            core::i18n::setLanguagePreference(pref);
+            core::saveConfiguration(config_);
+            emit languageSwitchRequested();
+        });
+    };
+    addLang(trUi("Auto (Idioma do Sistema)"), core::i18n::LanguagePref::SystemAuto);
+    menu.addSeparator();
+    addLang(QStringLiteral("🇺🇸 English (US)"), core::i18n::LanguagePref::EnUS);
+    addLang(QStringLiteral("🇪🇸 Español"), core::i18n::LanguagePref::Es);
+    addLang(QStringLiteral("🇧🇷 Português (Brasil)"), core::i18n::LanguagePref::PtBR);
+    menu.exec(btnLanguage_->mapToGlobal(QPoint(0, btnLanguage_->height())));
+}
+
 void MainWindow::onOpenRawAudioDialog() {
     QDialog dlg(this);
-    dlg.setWindowTitle(QStringLiteral("Modo Áudio Cru & Diagnóstico de APOs — PA Analyzer"));
+    dlg.setWindowTitle(trUi("Modo Áudio Cru & Diagnóstico de APOs — PA Analyzer"));
     dlg.setMinimumWidth(540);
     auto* root = new QVBoxLayout(&dlg);
     root->setSpacing(10);
@@ -1096,23 +1128,23 @@ void MainWindow::onOpenRawAudioDialog() {
     const bool isRaw = (engine_.isCapturing() && engine_.activeWasapiMode() == audio::WasapiMode::SharedRaw);
 
     const QString modeLine = !engine_.isCapturing()
-        ? QStringLiteral("<b>Modo WASAPI atual:</b> Captura parada (configurado: %1)")
+        ? trUi("<b>Modo WASAPI atual:</b> Captura parada (configurado: %1)")
               .arg(config_.wasapiMode == audio::WasapiMode::Exclusive ? QStringLiteral("Exclusive")
                    : (config_.wasapiMode == audio::WasapiMode::SharedRaw ? QStringLiteral("Shared [RAW]") : QStringLiteral("Shared")))
         : (isExclusive
-               ? QStringLiteral("<b>Modo WASAPI ativo:</b> <span style='color:#00E676;'>✔ EXCLUSIVE (CRU — 0 APOs, 0 Mixer)</span>")
+               ? trUi("<b>Modo WASAPI ativo:</b> <span style='color:#00E676;'>✔ EXCLUSIVE (CRU — 0 APOs, 0 Mixer)</span>")
                : (isRaw
-                      ? QStringLiteral("<b>Modo WASAPI ativo:</b> <span style='color:#00E676;'>✔ SHARED [RAW] (solicitou desativar APOs)</span>")
-                      : QStringLiteral("<b>Modo WASAPI ativo:</b> <span style='color:#FFB300;'>⚠ SHARED (driver recusou RAW — APOs podem atuar)</span>")));
+                      ? trUi("<b>Modo WASAPI ativo:</b> <span style='color:#00E676;'>✔ SHARED [RAW] (solicitou desativar APOs)</span>")
+                      : trUi("<b>Modo WASAPI ativo:</b> <span style='color:#FFB300;'>⚠ SHARED (driver recusou RAW — APOs podem atuar)</span>")));
 
     const QString sysFxLine = lastSysFxDisabled_
-        ? QStringLiteral("<b>Aprimoramentos Windows (SysFx):</b> <span style='color:#00E676;'>✔ DESATIVADOS no dispositivo</span>")
-        : QStringLiteral("<b>Aprimoramentos Windows (SysFx):</b> <span style='color:#FFB300;'>⚠ PODEM ESTAR ATIVOS (recomendado desativar)</span>");
+        ? trUi("<b>Aprimoramentos Windows (SysFx):</b> <span style='color:#00E676;'>✔ DESATIVADOS no dispositivo</span>")
+        : trUi("<b>Aprimoramentos Windows (SysFx):</b> <span style='color:#FFB300;'>⚠ PODEM ESTAR ATIVOS (recomendado desativar)</span>");
 
     const QString agcLine = agcDetector_.isSuspected()
-        ? QStringLiteral("<b>Detector AGC / Supressão de Ruído:</b> <span style='color:#FF6B81;'>⚠ QUEDA SUSPEITA de ~%1 dB detectada!</span>")
+        ? trUi("<b>Detector AGC / Supressão de Ruído:</b> <span style='color:#FF6B81;'>⚠ QUEDA SUSPEITA de ~%1 dB detectada!</span>")
               .arg(agcDetector_.detectedDropDb(), 0, 'f', 1)
-        : QStringLiteral("<b>Detector AGC / Supressão de Ruído:</b> <span style='color:#00E676;'>✔ Nenhuma atenuação suspeita detectada</span>");
+        : trUi("<b>Detector AGC / Supressão de Ruído:</b> <span style='color:#00E676;'>✔ Nenhuma atenuação suspeita detectada</span>");
 
     auto* lblDiag = new QLabel(modeLine + QStringLiteral("<br>") + sysFxLine + QStringLiteral("<br>") + agcLine, statusFrame);
     lblDiag->setWordWrap(true);
@@ -1121,7 +1153,7 @@ void MainWindow::onOpenRawAudioDialog() {
     root->addWidget(statusFrame);
 
     auto* info = new QLabel(
-        QStringLiteral("<b>Limitação de Hardware:</b> Se uma webcam ou headset USB comprime/filtra o som "
+        trUi("<b>Limitação de Hardware:</b> Se uma webcam ou headset USB comprime/filtra o som "
                        "<i>dentro do próprio chip</i> antes de enviar via USB, nenhum software ou driver do Windows "
                        "consegue recuperar o áudio antes disso. Para medições profissionais de PA, use uma "
                        "<b>interface USB class-compliant</b> ou microfone de medição (ex.: UMIK-1)."),
@@ -1131,10 +1163,10 @@ void MainWindow::onOpenRawAudioDialog() {
     root->addWidget(info);
 
     auto* btnRow = new QHBoxLayout();
-    auto* btnForceEx = new QPushButton(QStringLiteral("Forçar Modo Cru (Exclusive)"), &dlg);
+    auto* btnForceEx = new QPushButton(trUi("Forçar Modo Cru (Exclusive)"), &dlg);
     btnForceEx->setObjectName(QStringLiteral("btnStart"));
-    auto* btnOpenSound = new QPushButton(QStringLiteral("Abrir Som do Windows (Gravação)"), &dlg);
-    auto* btnClose = new QPushButton(QStringLiteral("Fechar"), &dlg);
+    auto* btnOpenSound = new QPushButton(trUi("Abrir Som do Windows (Gravação)"), &dlg);
+    auto* btnClose = new QPushButton(trUi("Fechar"), &dlg);
     btnRow->addWidget(btnForceEx);
     btnRow->addWidget(btnOpenSound);
     btnRow->addStretch(1);
@@ -1174,6 +1206,7 @@ void MainWindow::onOpenSettings() {
     }
 
     const core::AppConfiguration updated = dlg.resultConfiguration();
+    const bool langChanged = (updated.languagePref != config_.languagePref);
     const bool needsRestart = engine_.isCapturing() && (
         updated.sampleRate != config_.sampleRate ||
         updated.wasapiMode != config_.wasapiMode ||
@@ -1181,7 +1214,12 @@ void MainWindow::onOpenSettings() {
         updated.windowType != config_.windowType);
 
     config_ = updated;
+    core::i18n::setLanguagePreference(config_.languagePref);
     core::saveConfiguration(config_);
+    if (langChanged) {
+        emit languageSwitchRequested();
+        return;
+    }
 
     spectrumWidget_->setDefaultRange(config_.minFreqHz, config_.maxFreqHz, config_.minDb, config_.maxDb);
     spectrumWidget_->setCoherenceThreshold(config_.coherenceThreshold);
@@ -1209,7 +1247,7 @@ void MainWindow::updateCaptureStatusUi(const audio::CaptureStatus& status) {
     switch (status.state) {
     case audio::CaptureState::Running:
         lblCaptureBadge_->setText(QStringLiteral("● %1 | %2 Hz | %3 ch")
-            .arg(QString::fromStdString(status.message))
+            .arg(trUi(status.message))
             .arg(status.activeSampleRate)
             .arg(status.activeChannels));
         if (status.rawModeAccepted) {
@@ -1220,16 +1258,16 @@ void MainWindow::updateCaptureStatusUi(const audio::CaptureStatus& status) {
         break;
     case audio::CaptureState::DeviceLost:
     case audio::CaptureState::Reconnecting:
-        lblCaptureBadge_->setText(QStringLiteral("● %1").arg(QString::fromStdString(status.message)));
+        lblCaptureBadge_->setText(QStringLiteral("● %1").arg(trUi(status.message)));
         lblCaptureBadge_->setStyleSheet(QStringLiteral("color: #FFB300; border-color: #6B500F; background: #261E09;"));
         break;
     case audio::CaptureState::Error:
-        lblCaptureBadge_->setText(QStringLiteral("● ERRO: %1").arg(QString::fromStdString(status.message)));
+        lblCaptureBadge_->setText(trUi("● ERRO: %1").arg(trUi(status.message)));
         lblCaptureBadge_->setStyleSheet(QStringLiteral("color: #FF6B81; border-color: #7A2332; background: #2B1117;"));
         break;
     case audio::CaptureState::Stopped:
     default:
-        lblCaptureBadge_->setText(QStringLiteral("● PARADO"));
+        lblCaptureBadge_->setText(trUi("● PARADO"));
         lblCaptureBadge_->setStyleSheet(QString());
         break;
     }
@@ -1238,21 +1276,21 @@ void MainWindow::updateCaptureStatusUi(const audio::CaptureStatus& status) {
 void MainWindow::updatePinkNoiseStatusUi(bool active, const std::string& msg) {
     btnPinkNoise_->setProperty("active", active);
     if (active) {
-        btnPinkNoise_->setText(QStringLiteral("SINAL ATIVO"));
+        btnPinkNoise_->setText(trUi("SINAL ATIVO"));
     } else {
         btnPinkNoise_->setText(config_.generatorWaveform == dsp::GeneratorWaveform::PinkNoise
-            ? QStringLiteral("GERAR PINK NOISE")
-            : QStringLiteral("GERAR SINAL"));
+            ? trUi("GERAR PINK NOISE")
+            : trUi("GERAR SINAL"));
     }
     btnPinkNoise_->style()->unpolish(btnPinkNoise_);
     btnPinkNoise_->style()->polish(btnPinkNoise_);
     btnStopPink_->setEnabled(active);
 
     if (active) {
-        lblPinkBadge_->setText(QStringLiteral("● %1").arg(QString::fromStdString(msg)));
+        lblPinkBadge_->setText(QStringLiteral("● %1").arg(trUi(msg)));
         lblPinkBadge_->setStyleSheet(QStringLiteral("color: #F3A6FF; border-color: #9C27B0; background: #30103B;"));
     } else {
-        lblPinkBadge_->setText(QStringLiteral("GERADOR: OFF"));
+        lblPinkBadge_->setText(trUi("GERADOR: OFF"));
         lblPinkBadge_->setStyleSheet(QString());
     }
 }

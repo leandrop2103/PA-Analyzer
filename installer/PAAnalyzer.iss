@@ -2,7 +2,7 @@
 ; Empacota a versao Qt 6 completa com todas as DLLs, icone e elevacao de admin.
 
 #define MyAppName "PA Analyzer Pro"
-#define MyAppVersion "1.0.8"
+#define MyAppVersion "1.0.9"
 #define MyAppPublisher "Leandro Pinheiro"
 #define MyAppURL "https://github.com/leandrop2103/PA-Analyzer"
 #define MyAppExeName "PAAnalyzer.exe"
@@ -26,9 +26,12 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
+ShowLanguageDialog=auto
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
