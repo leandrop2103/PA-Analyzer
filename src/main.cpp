@@ -28,7 +28,7 @@ int main(int argc, char* argv[]) {
     app.setStyleSheet(pa::ui::theme::applicationStyleSheet());
 
     auto window = std::make_unique<pa::ui::MainWindow>();
-    window->show();
+    window->showMaximized();
 
     if (hotSwapRestarted) {
         QSettings s("PAAnalyzer", "PAAnalyzer");
