@@ -9,9 +9,9 @@ namespace pa::core {
 
 inline constexpr int kVersionMajor = 1;
 inline constexpr int kVersionMinor = 0;
-inline constexpr int kVersionPatch = 7;
+inline constexpr int kVersionPatch = 8;
 
-inline constexpr const char* kAppVersion = "1.0.7";
+inline constexpr const char* kAppVersion = "1.0.8";
 inline constexpr const char* kAppName = "PA Analyzer Pro";
 inline constexpr const char* kAppAuthor = "Leandro Pinheiro (@leandrop2103)";
 inline constexpr const char* kAppLicense = "MIT License";

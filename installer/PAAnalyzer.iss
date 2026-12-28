@@ -2,7 +2,7 @@
 ; Empacota a versao Qt 6 completa com todas as DLLs, icone e elevacao de admin.
 
 #define MyAppName "PA Analyzer Pro"
-#define MyAppVersion "1.0.7"
+#define MyAppVersion "1.0.8"
 #define MyAppPublisher "Leandro Pinheiro"
 #define MyAppURL "https://github.com/leandrop2103/PA-Analyzer"
 #define MyAppExeName "PAAnalyzer.exe"

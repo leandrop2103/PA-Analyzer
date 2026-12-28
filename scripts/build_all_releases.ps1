@@ -7,8 +7,8 @@ $windeployqt = "$qtRoot\bin\windeployqt.exe"
 $crtDir = "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Redist\MSVC\14.52.37025\x64\Microsoft.VC145.CRT"
 $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
 
-Write-Host "=== [1/5] Building Qt 6 Edition + Unit Tests (CMake + Ninja Release) ==="
-cmd /c "call `"$vcvars`" >nul && cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=`"$qtRoot`" && cmake --build build --parallel"
+Write-Host "=== [1/6] Clean Building Qt 6 Edition + Unit Tests (CMake + Ninja Release) ==="
+cmd /c "call `"$vcvars`" >nul && cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=`"$qtRoot`" && cmake --build build --clean-first --parallel"
 if ($LASTEXITCODE -ne 0) { throw "Qt 6 CMake build failed" }
 
 Write-Host "=== [2/5] Running Automated DSP/Audio/Versioning Tests (CTest) ==="

@@ -111,6 +111,22 @@ try {
             $hex = if ($p.HasExited) { "0x{0:X8}" -f ($p.ExitCode -band 0xFFFFFFFFL) } else { "NO_QT_CHILD" }
             Write-Fail "Isolated Zero-DLL Qt6 PAAnalyzer.exe launch #$i/3 FAILED ($hex)"
         } else {
+            if ($i -eq 1 -and $ExpectedVersion) {
+                $title = ""
+                for ($w = 0; $w -lt 20; $w++) {
+                    $qtChild = Get-Process -Name "PAAnalyzer_QtCore" -ErrorAction SilentlyContinue
+                    if ($qtChild) {
+                        $t = ($qtChild | Select-Object -First 1).MainWindowTitle
+                        if ($t) { $title = $t; break }
+                    }
+                    Start-Sleep -Milliseconds 250
+                }
+                if ($title -and $title -match [regex]::Escape("v$ExpectedVersion")) {
+                    Write-Pass "Qt6 live window title matches v$ExpectedVersion ('$title')"
+                } else {
+                    Write-Fail "Qt6 live window title VERSION MISMATCH! Expected v$ExpectedVersion, got '$title'"
+                }
+            }
             $isoOk++
         }
         if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
