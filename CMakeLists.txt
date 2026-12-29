@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(PAAnalyzer VERSION 1.0.9 LANGUAGES CXX)
+project(PAAnalyzer VERSION 1.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -87,6 +87,8 @@ qt_add_executable(PAAnalyzer WIN32
     src/core/TraceManager.cpp
     src/ui/Theme.cpp
     src/ui/LevelMeterWidget.cpp
+    src/ui/ChartBoxZoom.cpp
+    src/ui/ChartRulerGuides.cpp
     src/ui/SpectrumWidget.cpp
     src/ui/SpectrogramWidget.cpp
     src/ui/SplHudWidget.cpp
@@ -99,6 +101,8 @@ qt_add_executable(PAAnalyzer WIN32
 
     include/pa_analyzer/core/RemoteWebServer.hpp
     include/pa_analyzer/ui/LevelMeterWidget.hpp
+    include/pa_analyzer/ui/ChartBoxZoom.hpp
+    include/pa_analyzer/ui/ChartRulerGuides.hpp
     include/pa_analyzer/ui/SpectrumWidget.hpp
     include/pa_analyzer/ui/SpectrogramWidget.hpp
     include/pa_analyzer/ui/SplHudWidget.hpp
@@ -173,6 +177,8 @@ enable_testing()
 add_executable(pa_tests
     tests/pa_tests.cpp
     ${PA_UPDATER_SRC}
+    src/ui/ChartBoxZoom.cpp
+    src/ui/ChartRulerGuides.cpp
     src/core/TraceManager.cpp
 )
 target_include_directories(pa_tests PRIVATE include)

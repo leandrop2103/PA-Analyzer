@@ -3,6 +3,7 @@
 #include "pa_analyzer/ui/Theme.hpp"
 #include "pa_analyzer/ui/UiTr.hpp"
 
+#include <QKeyEvent>
 #include <QLinearGradient>
 #include <QMouseEvent>
 #include <QPainter>
@@ -50,11 +51,109 @@ SpectrumWidget::SpectrumWidget(QWidget* parent)
     setMinimumSize(640, 280);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setAttribute(Qt::WA_OpaquePaintEvent, true);
+    setFocusPolicy(Qt::ClickFocus);
+}
+
+void SpectrumWidget::clearRulerGuides() {
+    rulerGuides_.clearAll();
+    guideHover_ = {};
+    update();
+}
+
+std::vector<PaneScaleSpec> SpectrumWidget::buildGuidePanes() const {
+    std::vector<PaneScaleSpec> panes;
+    if (viewMode_ == audio::AnalyzerViewMode::TransferFunction) {
+        QRect magPlot, phasePlot;
+        splitTransferRects(magPlot, phasePlot);
+        panes.push_back(PaneScaleSpec{magPlot, GuideDomain::TransferMagDb, tfMinDb_, tfMaxDb_, 0.0, QStringLiteral("dB")});
+        panes.push_back(PaneScaleSpec{phasePlot, GuideDomain::TransferPhaseDeg, -180.0, 180.0, 0.0, QStringLiteral("°")});
+    } else {
+        panes.push_back(PaneScaleSpec{fullPlotRect(), GuideDomain::RtaDb, viewMinDb_, viewMaxDb_,
+                                      splCalibrated_ ? static_cast<double>(splOffsetDb_) : 0.0,
+                                      splCalibrated_ ? QStringLiteral("dB SPL") : QStringLiteral("dBFS")});
+    }
+    return panes;
+}
+
+void SpectrumWidget::applyBoxZoom() {
+    BoxZoomResult r;
+    switch (boxTarget_) {
+    case BoxTarget::Rta:
+        r = boxZoom_.finish(viewMinFreq_, viewMaxFreq_, viewMinDb_, viewMaxDb_,
+                            defaultMinFreq_, defaultMaxFreq_, -140.0, 24.0, 0.12, 6.0);
+        if (r.valid && r.zoomVertical) {
+            viewMinDb_ = r.minVal;
+            viewMaxDb_ = r.maxVal;
+        }
+        break;
+    case BoxTarget::TfMag:
+        r = boxZoom_.finish(viewMinFreq_, viewMaxFreq_, tfMinDb_, tfMaxDb_,
+                            defaultMinFreq_, defaultMaxFreq_, -72.0, 72.0, 0.12, 3.0);
+        if (r.valid && r.zoomVertical) {
+            tfMinDb_ = r.minVal;
+            tfMaxDb_ = r.maxVal;
+        }
+        break;
+    case BoxTarget::TfPhase:
+        r = boxZoom_.finish(viewMinFreq_, viewMaxFreq_, -180.0, 180.0,
+                            defaultMinFreq_, defaultMaxFreq_, -180.0, 180.0, 0.12, 3.0);
+        break;
+    }
+    if (r.valid) {
+        viewMinFreq_ = r.minFreqHz;
+        viewMaxFreq_ = r.maxFreqHz;
+        invalidateGridCache();
+        notifyViewChanged();
+    }
+    update();
+}
+
+void SpectrumWidget::applyHoverCursor() {
+    switch (guideHover_.zone) {
+    case RulerHoverZone::LeftScaleRuler:
+    case RulerHoverZone::VerticalGuide:
+        setCursor(Qt::SplitHCursor);
+        break;
+    case RulerHoverZone::BottomScaleRuler:
+    case RulerHoverZone::HorizontalGuide:
+        setCursor(Qt::SplitVCursor);
+        break;
+    default:
+        setCursor(cursorInside_ ? Qt::CrossCursor : Qt::ArrowCursor);
+        break;
+    }
+}
+
+void SpectrumWidget::mouseDoubleClickEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton && fullPlotRect().contains(event->pos())
+        && guideHover_.zone != RulerHoverZone::VerticalGuide
+        && guideHover_.zone != RulerHoverZone::HorizontalGuide) {
+        boxZoom_.cancel();
+        resetView();
+        event->accept();
+        return;
+    }
+    QWidget::mouseDoubleClickEvent(event);
+}
+
+void SpectrumWidget::keyPressEvent(QKeyEvent* event) {
+    if (event->key() == Qt::Key_Escape && (boxZoom_.isActive() || rulerGuides_.isDragging())) {
+        boxZoom_.cancel();
+        rulerGuides_.cancelDrag();
+        applyHoverCursor();
+        update();
+        event->accept();
+        return;
+    }
+    QWidget::keyPressEvent(event);
 }
 
 void SpectrumWidget::setViewMode(audio::AnalyzerViewMode mode) {
     if (viewMode_ != mode) {
         viewMode_ = mode;
+        boxZoom_.cancel();
+        rulerGuides_.cancelDrag();
+        dragging_ = false;
         invalidateGridCache();
         update();
     }
@@ -473,21 +572,97 @@ void SpectrumWidget::wheelEvent(QWheelEvent* event) {
 }
 
 void SpectrumWidget::mousePressEvent(QMouseEvent* event) {
-    if (event->button() == Qt::LeftButton && fullPlotRect().contains(event->pos())) {
+    const QPoint pos = event->pos();
+    const QRect full = fullPlotRect();
+    const auto panes = buildGuidePanes();
+    const bool panModifier = (event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) != 0;
+
+    if (dragging_ || rulerGuides_.isDragging()) {
+        return; // one gesture at a time
+    }
+
+    // 1. Photoshop-style ruler guides: pull from dB/Hz scales or grab an existing guide
+    if (event->button() == Qt::LeftButton && !panModifier && !boxZoom_.isActive()) {
+        if (rulerGuides_.beginDrag(pos, full, viewMinFreq_, viewMaxFreq_, panes)) {
+            guideDragCursor_ = rulerGuides_.isDraggingVertical() ? Qt::SplitHCursor : Qt::SplitVCursor;
+            setCursor(guideDragCursor_);
+            update();
+            event->accept();
+            return;
+        }
+    }
+
+    // 2. Right-click: cancel box selection or delete a guide under the cursor
+    if (event->button() == Qt::RightButton) {
+        if (boxZoom_.isActive()) {
+            boxZoom_.cancel();
+            update();
+            return;
+        }
+        if (rulerGuides_.removeGuideAt(pos, full, viewMinFreq_, viewMaxFreq_, panes)) {
+            guideHover_ = {};
+            applyHoverCursor();
+            update();
+            return;
+        }
+    }
+
+    if (!full.contains(pos) || boxZoom_.isActive()) return;
+
+    // 3. Pan: right / middle button or Ctrl/Shift + left drag
+    if (event->button() == Qt::RightButton || event->button() == Qt::MiddleButton
+        || (event->button() == Qt::LeftButton && panModifier)) {
         dragging_ = true;
-        dragStartPos_ = event->pos();
+        panButton_ = event->button();
+        dragStartPos_ = pos;
         dragStartMinFreq_ = viewMinFreq_;
         dragStartMaxFreq_ = viewMaxFreq_;
         dragStartMinDb_ = (viewMode_ == audio::AnalyzerViewMode::TransferFunction) ? tfMinDb_ : viewMinDb_;
         dragStartMaxDb_ = (viewMode_ == audio::AnalyzerViewMode::TransferFunction) ? tfMaxDb_ : viewMaxDb_;
         setCursor(Qt::ClosedHandCursor);
+        return;
+    }
+
+    // 4. Plain left press & hold: rubber-band box zoom
+    if (event->button() == Qt::LeftButton) {
+        QRect target = full;
+        bool allowVertical = true;
+        boxTarget_ = BoxTarget::Rta;
+        if (viewMode_ == audio::AnalyzerViewMode::TransferFunction) {
+            QRect magPlot, phasePlot;
+            splitTransferRects(magPlot, phasePlot);
+            if (phasePlot.contains(pos)) {
+                target = phasePlot;
+                allowVertical = false;
+                boxTarget_ = BoxTarget::TfPhase;
+            } else if (magPlot.contains(pos)) {
+                target = magPlot;
+                boxTarget_ = BoxTarget::TfMag;
+            } else {
+                return; // gap between panes
+            }
+        }
+        boxZoom_.begin(pos, target, allowVertical);
+        update();
     }
 }
 
 void SpectrumWidget::mouseReleaseEvent(QMouseEvent* event) {
-    if (event->button() == Qt::LeftButton && dragging_) {
+    if (event->button() == Qt::LeftButton && rulerGuides_.isDragging()) {
+        rulerGuides_.endDrag();
+        guideHover_ = rulerGuides_.hitTest(event->pos(), fullPlotRect(), viewMinFreq_, viewMaxFreq_, buildGuidePanes());
+        applyHoverCursor();
+        update();
+        return;
+    }
+    if (event->button() == Qt::LeftButton && boxZoom_.isActive()) {
+        applyBoxZoom();
+        return;
+    }
+    if (dragging_ && event->button() == panButton_) {
         dragging_ = false;
-        setCursor(Qt::CrossCursor);
+        panButton_ = Qt::NoButton;
+        applyHoverCursor();
     }
 }
 
@@ -496,7 +671,13 @@ void SpectrumWidget::mouseMoveEvent(QMouseEvent* event) {
     cursorPos_ = event->pos();
     cursorInside_ = full.contains(cursorPos_);
 
-    if (dragging_) {
+    if (rulerGuides_.isDragging()) {
+        rulerGuides_.updateDrag(cursorPos_, full, viewMinFreq_, viewMaxFreq_, buildGuidePanes());
+        setCursor(guideDragCursor_);
+    } else if (boxZoom_.isActive()) {
+        boxZoom_.update(cursorPos_);
+        setCursor(Qt::CrossCursor);
+    } else if (dragging_) {
         const double dx = static_cast<double>(event->pos().x() - dragStartPos_.x());
         const double dy = static_cast<double>(event->pos().y() - dragStartPos_.y());
 
@@ -517,14 +698,15 @@ void SpectrumWidget::mouseMoveEvent(QMouseEvent* event) {
             tfMinDb_ = std::clamp(dragStartMinDb_ + dDb, -72.0, 72.0 - dbSpan);
             tfMaxDb_ = tfMinDb_ + dbSpan;
         } else {
-            viewMinDb_ = std::clamp(dragStartMinDb_ + dDb, -140.0, 0.0 - dbSpan);
+            viewMinDb_ = std::clamp(dragStartMinDb_ + dDb, -140.0, std::max(-140.0, 24.0 - dbSpan));
             viewMaxDb_ = viewMinDb_ + dbSpan;
         }
 
         invalidateGridCache();
         notifyViewChanged();
     } else {
-        setCursor(cursorInside_ ? Qt::CrossCursor : Qt::ArrowCursor);
+        guideHover_ = rulerGuides_.hitTest(cursorPos_, full, viewMinFreq_, viewMaxFreq_, buildGuidePanes());
+        applyHoverCursor();
     }
 
     if (cursorInside_) {
@@ -560,6 +742,7 @@ void SpectrumWidget::mouseMoveEvent(QMouseEvent* event) {
 
 void SpectrumWidget::leaveEvent(QEvent*) {
     cursorInside_ = false;
+    guideHover_ = {};
     emit cursorMoved(trUi("Cursor: — Hz  |  —"), false);
     update();
 }
@@ -1076,6 +1259,32 @@ void SpectrumWidget::paintEvent(QPaintEvent*) {
         QRect magPlot, phasePlot;
         splitTransferRects(magPlot, phasePlot);
         paintTransferMode(p, magPlot, phasePlot);
+    }
+
+    // Photoshop-style ruler accents + guide lines
+    {
+        const QRect full = fullPlotRect();
+        const auto panes = buildGuidePanes();
+        rulerGuides_.paintRulerAccents(p, full, guideHover_.zone);
+        rulerGuides_.paintGuides(p, full, viewMinFreq_, viewMaxFreq_, panes, guideHover_);
+    }
+
+    // Rubber-band box zoom overlay
+    if (boxZoom_.isActive()) {
+        switch (boxTarget_) {
+        case BoxTarget::Rta: {
+            const double off = splCalibrated_ ? static_cast<double>(splOffsetDb_) : 0.0;
+            boxZoom_.paint(p, viewMinFreq_, viewMaxFreq_, viewMinDb_ + off, viewMaxDb_ + off,
+                           splCalibrated_ ? QStringLiteral("dB SPL") : QStringLiteral("dBFS"));
+            break;
+        }
+        case BoxTarget::TfMag:
+            boxZoom_.paint(p, viewMinFreq_, viewMaxFreq_, tfMinDb_, tfMaxDb_, QStringLiteral("dB"));
+            break;
+        case BoxTarget::TfPhase:
+            boxZoom_.paint(p, viewMinFreq_, viewMaxFreq_, -180.0, 180.0, QStringLiteral("°"));
+            break;
+        }
     }
 
     if (pausedOverlay_) {

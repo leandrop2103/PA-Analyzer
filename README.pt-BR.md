@@ -10,7 +10,7 @@
 
 **Analisador de Espectro FFT em Tempo Real, RTA, Espectrograma, Função de Transferência Dual-Channel $H_1(f)$, Decibelímetro FOH e Assistente de Alinhamento de Sistemas de Sonorização (PA)**
 
-[![Version](https://img.shields.io/badge/vers%C3%A3o-1.0.9-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/vers%C3%A3o-1.1.1-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)
@@ -36,6 +36,7 @@ O **PA Analyzer Pro** transforma qualquer PC/Notebook Windows ou Linux Debian/Ub
 | 🚦 **Decibelímetro / Sonômetro FOH & Alarme Configurável** | Painel gigante estilo House Mix (integrado ou em **Janela Flutuante**), mostrador em arco de `220°`, **LIMITE ALARME configurável na tela** com alarme visual piscante (100% seguro sem bipes no PA!) e contador de ultrapassagens, `MÍNIMO / LAeq / MÁXIMO / Peak`, balanço **`dBC − dBA`**, gráfico histórico (`1m/5m/15m`), exportação `.csv`, calibrador `94/114 dB` e sincronização rápida com decibelímetro externo. |
 | 🧭 **Assistente PA (Método Aguinaldo Ramos) & Caça-Microfonia** | **Checklist Guiado de 5 Etapas**, calculadoras de **Delay (`3,0 ms/m` + temperatura °C)** e **Sub Cardioide**, comparador A/B de **Polaridade Sub+Top (`0°` vs `180°`)**, diagnóstico de **Buraco no Crossover** e **Parede/Canto (*Boundary Loading*)**, **Uniformidade Frente/Centro/Fundo** e **Caça-Microfonia (`F1..F5`)** com mapeamento direto para o fader **GEQ 31 bandas (ISO 1/3 oitava)**. |
 | 🧪 **Laboratório Acústico Avançado (Paridade Open Sound Meter)** | **Soma/Subtração Vetorial Virtual (`A ± B`)** com delay/ganho/polaridade offline, **Modelador EQ / Crossover Virtual** (3 estágios: Peaking, HPF/LPF 12/24 LR, Shelf), **IR Linear + ETC (`dB`) + Group Delay (`ms`) + Export `.WAV`**, **Projetos `.paproj`**, exportação **`.FRD`** e **API Remota Wi-Fi** (painel web ao vivo para iPad/Android/Celular). |
+| 🔍 **Gráfico Interativo: Zoom por Retângulo & Réguas** | **Zoom por retângulo** clicando e arrastando sobre qualquer região (RTA, Magnitude ou Fase da TF) e **linhas-guia arrastáveis estilo Adobe Photoshop** puxadas direto das escalas dB e Hz para referências precisas de frequência/nível. |
 | 🔊 **Gerador de Sinais Seguro para PA** | Thread de áudio independente com **Pink Noise (`-3 dB/oct`)**, **P-Noise Periódico** (sincronizado com a FFT, zero *leakage*), **Senoide (`20 Hz–20 kHz`)** e **Sweep Log**, iniciando sempre em `-24 dBFS` com rampas de `50 ms` e limitador em `-0.5 dBFS`. |
 | 🌐 **Internacionalização Automática (i18n)** | Seleciona automaticamente o idioma com base no sistema operacional (**Inglês Americano `en-US`**, **Espanhol `es`** ou **Português `pt-BR`**), permitindo também trocar em 1 clique pelo botão **`🌐`** na barra superior ou em **Configurações**. |
 | 🔄 **Auto-Update Hot-Swap via GitHub** | Verifica automaticamente novas releases deste repositório e substitui o executável a quente com validação **SHA-256** e *rollback* automático. |
@@ -49,7 +50,6 @@ O **PA Analyzer Pro** transforma qualquer PC/Notebook Windows ou Linux Debian/Ub
 | **`PAAnalyzer.exe`** | **Qt 6.8 Single-File Autônomo** (DLLs Qt6 + CRT embutidas no próprio `.exe`) | Copiar apenas 1 arquivo `.exe` para qualquer PC Windows 10/11 com a interface completa Qt 6 |
 | **`PAAnalyzer_Setup.exe`** | Instalador completo Windows (Qt 6.8 + atalhos + idioma automático) | Instalação permanente em notebooks de alinhamento e house mix |
 | **`PAAnalyzer_Qt_Portatil/`** | Pasta portátil descompactada (`PAAnalyzer.exe` + DLLs visíveis) | Inspecionar DLLs ou rodar direto de pasta descompactada |
-| **`PAAnalyzer_Native.exe`** | **Edição Zero-DLL Nativa** (~0,48 MB, Win32 + Direct2D `/MT`) | Arquivo `.exe` ultracompacto sem dependência de framework |
 | **`pa-analyzer_*_amd64.deb`** | Pacote nativo **Debian 13 / Ubuntu / Parrot OS** (Qt 6 + ALSA direto `hw:`) | Rodar com acesso direto via ALSA em Linux / mesas USB class-compliant (ex.: Yamaha MG20XU) |
 
 ---
@@ -107,7 +107,10 @@ O **PA Analyzer Pro** transforma qualquer PC/Notebook Windows ou Linux Debian/Ub
 - **`Barra de Espaço`**: Captura e congela um novo *Trace* na tela (RTA ou Função de Transferência).
 - **`Roda do Mouse` sobre o gráfico**: Zoom horizontal logarítmico (`Hz`) centralizado no cursor.
 - **`Shift + Roda do Mouse`**: Zoom vertical (`dB`) centralizado no cursor.
-- **`Arrastar com Botão Esquerdo`**: Desloca (*Pan*) o gráfico em frequência e nível.
+- **`Arrastar com Botão Esquerdo` dentro do gráfico**: **Zoom por Retângulo** — desenha um retângulo de seleção e dá zoom exatamente naquela região de frequência × nível ao soltar (`Esc` ou botão direito cancela).
+- **`Arrastar com Botão Direito/Meio`** ou **`Ctrl + Arrastar`**: Desloca (*Pan*) o gráfico.
+- **`Duplo Clique` no gráfico** ou **`Resetar Gráfico`**: Restaura o zoom original.
+- **Réguas estilo Photoshop**: puxe da **escala dB (esquerda)** para criar uma **guia vertical de frequência**, ou da **escala Hz (inferior)** para uma **guia horizontal de nível** (com leitura ao vivo em `Hz` / `dB`). Arraste a guia para movê-la; devolva-a para a régua ou clique com o botão direito para apagá-la; **`Limpar Guias`** remove todas.
 - **`Clique no Medidor de Entrada (IN)`**: Limpa o indicador travado de **`CLIP`**.
 
 </details>

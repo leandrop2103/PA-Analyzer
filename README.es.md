@@ -10,7 +10,7 @@
 
 **Analizador de Espectro FFT en Tiempo Real, RTA de Octava Fraccional, Espectrograma 2D, Función de Transferencia Dual-Channel $H_1(f)$, Decibelímetro FOH y Suite de Alineación de Sistemas PA**
 
-[![Version](https://img.shields.io/badge/versi%C3%B3n-1.0.9-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/versi%C3%B3n-1.1.1-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)
@@ -36,6 +36,7 @@
 | 🚦 **Decibelímetro FOH y Alarma Configurable** | Pantalla gigante estilo House Mix (velocímetro radial de `220°` + dígitos grandes + **Ventana Flotante**), filtros digitales **IEC 61672 Clase 1 (A, C y Z)** (`Fast 125 ms`, `Slow 1 s`, `Peak`, `LAeq / LCeq`), **Límite de Alarma configurable en pantalla** con alerta visual parpadeante (100% segura para PA en vivo, sin pitidos de audio), `MÍNIMO / MÁXIMO / Superaciones`, balance **`dBC − dBA`**, historial de `1m / 5m / 15m`, exportación `.csv`, calibrador `94 / 114 dB SPL` e **igualación en 1 clic con decibelímetro externo**. |
 | 🧭 **Asistente de Alineación PA y Caza-Acople** | **Lista Guiada de 5 Pasos**, calculadoras de **Delay (`3,0 ms/m` + temperatura `°C`)** y **Subwoofer Cardioide**, comparador A/B de **Polaridad Sub+Top (`0°` vs. `180°`)**, diagnóstico automático de **Hueco en el Crossover** y **Pared/Esquina (*Boundary Loading*)**, analizador **Frente / Centro / Fondo / Sala Vacía vs. Llena** y **Caza-Acople (`F1..F5`)** mapeado directamente a **faders GEQ de 31 bandas (ISO 1/3 de octava)**. |
 | 🧪 **Laboratorio Acústico Avanzado (Paridad OSM)** | **Suma / Resta Vectorial Virtual (`A ± B`)** con delay, ganancia y polaridad offline; **Modelador Virtual de EQ / Crossover** (3 etapas: `Peaking`, `HPF/LPF 12/24 dB/oct Linkwitz-Riley`, `Low/High Shelf`); **IR Lineal**, **Energy Time Curve (`ETC dB`)**, **Group Delay (`ms`)**, exportación **`.WAV`**, **`.FRD`**, proyectos completos **`.paproj` JSON** y **API Web Remota Wi-Fi** para monitoreo en vivo desde cualquier iPad, tablet Android o móvil. |
+| 🔍 **Gráfico Interactivo: Zoom por Rectángulo y Guías** | **Zoom por rectángulo** con clic y arrastre en cualquier región (RTA, Magnitud o Fase de la TF) y **guías arrastrables estilo Adobe Photoshop** sacadas directamente de las escalas dB y Hz como referencias precisas. |
 | 🔊 **Generador de Señales Seguro** | Hilo de audio independiente con **Ruido Rosa (`-3 dB/oct`)**, **P-Noise Periódico** (sincronizado con la FFT, cero *leakage*), **Onda Senoidal (`20 Hz–20 kHz`)** y **Barrido Log**, iniciando siempre en `-24 dBFS` con rampas de `50 ms` y limitador en `-0.5 dBFS`. |
 | 🌐 **Internacionalización Automática (i18n)** | Detecta automáticamente el idioma del sistema operativo al iniciar (**Inglés `en-US`**, **Español `es`** o **Portugués `pt-BR`**), permitiendo también cambiar al instante desde el botón **`🌐`** de la barra superior o en **Configuración**. |
 | 🔄 **Auto-Update Hot-Swap vía GitHub** | Verifica nuevas versiones automáticamente y reemplaza el ejecutable en caliente validando integridad **SHA-256** con *rollback* automático. |
@@ -49,7 +50,6 @@
 | **`PAAnalyzer.exe`** | **Qt 6.8 Single-File Autónomo** (todas las DLLs Qt6 + CRT integradas en el propio `.exe`) | Copiar un único archivo `.exe` a cualquier PC Windows 10/11 sin depender de DLLs externas |
 | **`PAAnalyzer_Setup.exe`** | Instalador completo para Windows (Qt 6.8 + accesos directos + idioma automático) | Instalación permanente en portátiles de alineación y FOH |
 | **`PAAnalyzer_Qt_Portatil/`** | Carpeta portátil descomprimida (`PAAnalyzer.exe` + DLLs visibles) | Ejecutar desde carpeta descomprimida o inspeccionar librerías |
-| **`PAAnalyzer_Native.exe`** | **Edición Nativa Zero-DLL Ultracompacta** (~0,48 MB, Win32 + Direct2D `/MT`) | Ejecutable único ultraligero sin dependencias de frameworks |
 | **`pa-analyzer_*_amd64.deb`** | Paquete nativo **Debian 13 / Ubuntu / Parrot OS** (Qt 6 + ALSA directo `hw:`) | Captura directa por ALSA en Linux y consolas USB class-compliant (ej.: Yamaha MG20XU) |
 
 ---
@@ -107,7 +107,10 @@
 - **`Barra Espaciadora`**: Captura y congela un nuevo *Trazo* en pantalla (RTA o Función de Transferencia).
 - **`Rueda del Ratón` sobre el gráfico**: Zoom horizontal logarítmico (`Hz`) centrado en el cursor.
 - **`Shift + Rueda del Ratón`**: Zoom vertical (`dB`) centrado en el cursor.
-- **`Arrastrar con Clic Izquierdo`**: Desplaza (*Pan*) el gráfico en frecuencia y nivel.
+- **`Arrastrar con Clic Izquierdo` dentro del gráfico**: **Zoom por Rectángulo** — dibuja un rectángulo de selección y hace zoom en esa región de frecuencia × nivel al soltar (`Esc` o clic derecho cancela).
+- **`Arrastrar con Botón Derecho/Central`** o **`Ctrl + Arrastrar`**: Desplaza (*Pan*) el gráfico.
+- **`Doble Clic` en el gráfico** o **`Restablecer Gráfico`**: Restaura el zoom original.
+- **Guías estilo Photoshop**: arrastre desde la **escala dB (izquierda)** para crear una **guía vertical de frecuencia**, o desde la **escala Hz (inferior)** para una **guía horizontal de nivel** (con lectura en vivo de `Hz` / `dB`). Arrastre la guía para moverla; devuélvala a la regla o haga clic derecho para borrarla; **`Limpiar Guías`** elimina todas.
 - **`Clic en el Medidor de Entrada (IN)`**: Limpia el indicador retenido de **`CLIP`**.
 
 </details>

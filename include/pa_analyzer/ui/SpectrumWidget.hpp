@@ -6,6 +6,8 @@
 #include "pa_analyzer/dsp/FractionalOctave.hpp"
 #include "pa_analyzer/dsp/PaAlignmentTools.hpp"
 #include "pa_analyzer/dsp/TransferFunctionAnalyzer.hpp"
+#include "pa_analyzer/ui/ChartBoxZoom.hpp"
+#include "pa_analyzer/ui/ChartRulerGuides.hpp"
 
 #include <QPixmap>
 #include <QPoint>
@@ -51,6 +53,8 @@ public:
     void zoomOut();
     void resetView();
     void fitToSignal();
+    void clearRulerGuides();
+    [[nodiscard]] bool hasRulerGuides() const noexcept { return rulerGuides_.hasGuides(); }
 
 signals:
     void cursorMoved(const QString& formattedReadout, bool insidePlot);
@@ -63,6 +67,8 @@ protected:
     void mouseMoveEvent(QMouseEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
     void leaveEvent(QEvent* event) override;
 
 private:
@@ -71,6 +77,9 @@ private:
     void invalidateGridCache();
     void rebuildGridCache();
     void notifyViewChanged();
+    [[nodiscard]] std::vector<PaneScaleSpec> buildGuidePanes() const;
+    void applyBoxZoom();
+    void applyHoverCursor();
 
     void paintRtaMode(QPainter& p, const QRect& plot);
     void paintTransferMode(QPainter& p, const QRect& magPlot, const QRect& phasePlot);
@@ -132,6 +141,17 @@ private:
     double dragStartMaxFreq_{20000.0};
     double dragStartMinDb_{-100.0};
     double dragStartMaxDb_{0.0};
+    Qt::MouseButton panButton_{Qt::NoButton};
+
+    // Rubber-band Box Zoom (left-drag inside plot)
+    enum class BoxTarget { Rta, TfMag, TfPhase };
+    ChartBoxZoom boxZoom_;
+    BoxTarget boxTarget_{BoxTarget::Rta};
+
+    // Photoshop-style ruler guides (drag out of dB / Hz scales)
+    ChartRulerGuides rulerGuides_;
+    GuideHitResult guideHover_{};
+    Qt::CursorShape guideDragCursor_{Qt::SplitHCursor};
 };
 
 } // namespace pa::ui

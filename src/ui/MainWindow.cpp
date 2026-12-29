@@ -422,6 +422,9 @@ void MainWindow::buildUi() {
 
     btnClearPeak_ = new QPushButton(trUi("Limpar Peak Hold"), botPanel);
     btnResetGraph_ = new QPushButton(trUi("Resetar Gráfico"), botPanel);
+    btnResetGraph_->setToolTip(trUi("Zoom por retângulo: clique e arraste no gráfico  |  Mover: botão direito/meio ou Ctrl+arrastar  |  Duplo clique: resetar zoom"));
+    btnClearGuides_ = new QPushButton(trUi("Limpar Guias"), botPanel);
+    btnClearGuides_->setToolTip(trUi("Remove todas as linhas-guia. Dica: puxe da escala dB (esquerda) para criar uma guia vertical de frequência, ou da escala Hz (inferior) para uma guia horizontal de nível. Arraste a guia para fora do gráfico ou clique com o botão direito para apagá-la."));
     btnZoomIn_ = new QPushButton(trUi("Zoom +"), botPanel);
     btnZoomOut_ = new QPushButton(trUi("Zoom -"), botPanel);
     btnFitView_ = new QPushButton(trUi("Ajustar"), botPanel);
@@ -432,6 +435,7 @@ void MainWindow::buildUi() {
     botLayout->addSpacing(6);
     botLayout->addWidget(btnClearPeak_);
     botLayout->addWidget(btnResetGraph_);
+    botLayout->addWidget(btnClearGuides_);
     botLayout->addSpacing(6);
     botLayout->addWidget(btnZoomIn_);
     botLayout->addWidget(btnZoomOut_);
@@ -526,6 +530,7 @@ void MainWindow::buildUi() {
 
     connect(btnClearPeak_, &QPushButton::clicked, this, &MainWindow::onClearPeakHold);
     connect(btnResetGraph_, &QPushButton::clicked, this, &MainWindow::onResetGraph);
+    connect(btnClearGuides_, &QPushButton::clicked, spectrumWidget_, &SpectrumWidget::clearRulerGuides);
     connect(btnZoomIn_, &QPushButton::clicked, spectrumWidget_, &SpectrumWidget::zoomIn);
     connect(btnZoomOut_, &QPushButton::clicked, spectrumWidget_, &SpectrumWidget::zoomOut);
     connect(btnFitView_, &QPushButton::clicked, spectrumWidget_, &SpectrumWidget::fitToSignal);

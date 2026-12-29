@@ -163,6 +163,7 @@ private:
     QPushButton* btnPause_{nullptr};
     QPushButton* btnClearPeak_{nullptr};
     QPushButton* btnResetGraph_{nullptr};
+    QPushButton* btnClearGuides_{nullptr};
     QPushButton* btnZoomIn_{nullptr};
     QPushButton* btnZoomOut_{nullptr};
     QPushButton* btnFitView_{nullptr};

@@ -17,6 +17,8 @@
 #include "pa_analyzer/dsp/TransferFunctionAnalyzer.hpp"
 #include "pa_analyzer/dsp/WindowFunctions.hpp"
 #include "pa_analyzer/dsp/filters/WeightingCurves.hpp"
+#include "pa_analyzer/ui/ChartBoxZoom.hpp"
+#include "pa_analyzer/ui/ChartRulerGuides.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -791,6 +793,80 @@ void testHotSwapUpdater() {
 #endif
 }
 
+void testChartBoxZoom() {
+    using namespace pa::ui;
+    const QRect plot(0, 0, 1000, 500);
+
+    ChartBoxZoom bz;
+    bz.begin(QPoint(0, 0), plot);
+    bz.update(QPoint(500, 250));
+    const auto r = bz.finish(20.0, 20000.0, -100.0, 0.0, 20.0, 20000.0, -140.0, 24.0);
+    check(r.valid && !bz.isActive()
+              && std::abs(r.minFreqHz - 20.0) < 1.0
+              && std::abs(r.maxFreqHz - 632.5) / 632.5 < 0.05
+              && std::abs(r.maxVal - 0.0) < 1.0
+              && std::abs(r.minVal + 50.0) < 1.0,
+          "BoxZoom maps rectangle to log-frequency 20..632 Hz and 0..-50 dB",
+          std::to_string(r.minFreqHz) + ".." + std::to_string(r.maxFreqHz) + " Hz, "
+              + std::to_string(r.minVal) + ".." + std::to_string(r.maxVal) + " dB");
+
+    ChartBoxZoom tiny;
+    tiny.begin(QPoint(10, 10), plot);
+    tiny.update(QPoint(13, 12));
+    check(!tiny.finish(20.0, 20000.0, -100.0, 0.0, 20.0, 20000.0, -140.0, 24.0).valid,
+          "BoxZoom ignores accidental tiny clicks (< 8 px)");
+
+    ChartBoxZoom narrow;
+    narrow.begin(QPoint(400, 100), plot);
+    narrow.update(QPoint(409, 110));
+    const auto n = narrow.finish(20.0, 20000.0, -100.0, 0.0, 20.0, 20000.0, -140.0, 24.0, 0.5, 6.0);
+    check(n.valid && std::log2(n.maxFreqHz / n.minFreqHz) >= 0.499 && (n.maxVal - n.minVal) >= 5.99,
+          "BoxZoom enforces minimum span (0.5 oct / 6 dB)");
+
+    ChartBoxZoom phase;
+    phase.begin(QPoint(100, 0), plot, false);
+    phase.update(QPoint(600, 3));
+    const auto ph = phase.finish(20.0, 20000.0, -180.0, 180.0, 20.0, 20000.0, -180.0, 180.0);
+    check(ph.valid && !ph.zoomVertical && ph.minVal == -180.0 && ph.maxVal == 180.0,
+          "BoxZoom horizontal-only mode keeps vertical range (Phase pane)");
+}
+
+void testChartRulerGuides() {
+    using namespace pa::ui;
+    const QRect plot(56, 26, 900, 400);
+    const std::vector<PaneScaleSpec> panes{
+        PaneScaleSpec{plot, GuideDomain::RtaDb, -100.0, 0.0, 0.0, QStringLiteral("dBFS")}};
+
+    ChartRulerGuides g;
+    const bool startedV = g.beginDrag(QPoint(20, 200), plot, 20.0, 20000.0, panes);
+    g.updateDrag(QPoint(506, 200), plot, 20.0, 20000.0, panes);
+    g.endDrag();
+    const double fv = g.verticalGuideCount() == 1 ? g.verticalGuidesHz()[0] : 0.0;
+    check(startedV && g.verticalGuideCount() == 1 && std::abs(fv - 632.5) / 632.5 < 0.03,
+          "RulerGuides: drag from dB scale creates vertical frequency guide", std::to_string(fv) + " Hz");
+
+    const bool startedH = g.beginDrag(QPoint(300, 436), plot, 20.0, 20000.0, panes);
+    g.updateDrag(QPoint(300, 226), plot, 20.0, 20000.0, panes);
+    g.endDrag();
+    const double hv = g.horizontalGuideCount() == 1 ? g.horizontalGuides()[0].rawValue : 999.0;
+    check(startedH && g.horizontalGuideCount() == 1 && std::abs(hv + 50.0) < 1.0,
+          "RulerGuides: drag from Hz scale creates horizontal level guide", std::to_string(hv) + " dB");
+
+    g.beginDrag(QPoint(506, 100), plot, 20.0, 20000.0, panes);
+    g.updateDrag(QPoint(10, 100), plot, 20.0, 20000.0, panes);
+    g.endDrag();
+    check(g.verticalGuideCount() == 0, "RulerGuides: dragging guide back onto ruler deletes it (Photoshop rule)");
+
+    const bool removed = g.removeGuideAt(QPoint(400, 226), plot, 20.0, 20000.0, panes);
+    check(removed && g.horizontalGuideCount() == 0 && !g.hasGuides(),
+          "RulerGuides: right-click removes horizontal guide");
+
+    g.addVerticalGuide(1000.0);
+    g.addHorizontalGuide(-20.0);
+    g.clearAll();
+    check(!g.hasGuides(), "RulerGuides: clearAll removes every guide");
+}
+
 } // namespace
 
 int main() {
@@ -818,6 +894,8 @@ int main() {
     testPinkNoiseSlopeAndWaveforms();
     testWeightingCurves();
     testDeviceEnumeration();
+    testChartBoxZoom();
+    testChartRulerGuides();
 
     std::cout << "=== Summary: " << (gFailures == 0 ? "ALL PASSED" : std::to_string(gFailures) + " FAILED") << " ===\n";
     return gFailures == 0 ? 0 : 1;

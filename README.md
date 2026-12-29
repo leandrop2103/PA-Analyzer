@@ -10,7 +10,7 @@
 
 **Real-Time FFT Spectrum Analyzer, Fractional-Octave RTA, Waterfall Spectrogram, Dual-Channel Transfer Function $H_1(f)$, FOH Decibel Meter, and PA System Alignment Suite**
 
-[![Version](https://img.shields.io/badge/version-1.0.9-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/version-1.1.1-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)
@@ -36,6 +36,7 @@
 | 🚦 **FOH Decibel Meter & Configurable Alarm** | High-contrast House-Mix gauge (`220°` radial speedometer + giant LED digits + **Floating Window** mode), IEC 61672 Class 1 **A / C / Z** filters (`Fast 125 ms`, `Slow 1 s`, `Peak`, rolling `LAeq / LCeq`), **on-screen user-defined Alarm Limit** with live-PA-safe flashing strobe, `MIN / MAX / Over-Limit` counter, **`dBC − dBA`** sub/vocal balance, scrolling `1m / 5m / 15m` history logger, `.csv` export, `94 / 114 dB SPL` calibrator wizard, and 1-click **External Handheld Meter Match**. |
 | 🧭 **PA Alignment Assistant & Feedback Finder** | **Guided 5-Step Alignment Checklist**, **Acoustic Delay (`3.0 ms/m` field rule + ambient temperature `°C`)** & **Cardioid Subwoofer** calculators, **Sub+Top `0°` vs. `180°` Polarity Comparator**, automatic **Crossover Hole** & **Wall/Corner Boundary Loading** diagnostics, **Front / Center / Rear / Empty vs. Full Venue** coverage analyzer, and **Pre-Show Feedback Finder (`F1..F5`)** mapped directly to **31-band ISO 1/3-octave GEQ faders**. |
 | 🧪 **Advanced Acoustic Lab (OSM Parity)** | **Offline Vector Math (`A + B` / `A − B`)** with virtual per-trace Delay (`ms`), Gain (`dB`), and Polarity (`180°`); **3-Stage Virtual EQ / Crossover Modeler** (`Peaking`, `HPF/LPF 12/24 dB/oct Linkwitz-Riley`, `Low/High Shelf`); full-screen **Linear IR**, **Energy Time Curve (`ETC dB`)**, **Group Delay (`ms`)**, **`.WAV` IR export**, **`.FRD` export**, full **`.paproj` JSON projects**, and an embedded **Wi-Fi Remote Web API** for live monitoring on any iPad, Android tablet, or phone browser. |
+| 🔍 **Interactive Plot: Box Zoom & Ruler Guides** | Click-and-drag **rubber-band Box Zoom** on any region (RTA, TF Magnitude, or Phase) plus **Adobe Photoshop-style draggable guides** pulled straight out of the dB and Hz scales for precise frequency/level references. |
 | 🔊 **Safe Built-In Signal Generator** | Independent audio thread generating **Pink Noise (`-3 dB/oct`)**, **FFT-Synced Periodic P-Noise** (zero spectral leakage), **Sine (`20 Hz–20 kHz`)**, and **Log Sweep**, always starting safely at `-24 dBFS` with `50 ms` fade ramps and a `-0.5 dBFS` brickwall ceiling. |
 | 🌐 **Automatic Multi-Language i18n** | Automatically detects your operating system language on startup (**American English `en-US`**, **Spanish `es`**, or **Brazilian Portuguese `pt-BR`**), with instant 1-click live switching via the **`🌐`** top-bar button or **Settings**. |
 | 🔄 **Atomic Hot-Swap Auto-Update** | Checks GitHub Releases automatically, verifies **SHA-256** integrity and PE32+ headers, swaps the running binary in place, and rolls back automatically on failure. |
@@ -49,7 +50,6 @@
 | **`PAAnalyzer.exe`** | **Self-Contained Single-File Qt 6.8 Edition** (all Qt6 + MSVC CRT DLLs embedded inside the `.exe`) | Copying a single `.exe` file to any Windows 10/11 PC with zero external DLLs |
 | **`PAAnalyzer_Setup.exe`** | Full Windows Installer (Qt 6.8 + shortcuts + Start Menu + auto-language) | Permanent installation on FOH & system-tuning laptops |
 | **`PAAnalyzer_Qt_Portatil/`** | Unpacked portable folder (`PAAnalyzer.exe` + visible Qt 6 DLLs) | Running from an unpacked directory or inspecting runtime libraries |
-| **`PAAnalyzer_Native.exe`** | **Ultra-Compact Native Zero-DLL Edition** (~0.48 MB, Win32 + Direct2D `/MT`) | Instant ultra-lightweight single-file executable with zero framework overhead |
 | **`pa-analyzer_*_amd64.deb`** | Native **Debian 13 / Ubuntu / Parrot OS** package (Qt 6 + direct ALSA `hw:`) | Direct hardware audio capture on Linux & class-compliant USB consoles (e.g., Yamaha MG20XU) |
 
 ---
@@ -107,7 +107,10 @@
 - **`Spacebar`**: Captures and freezes a new *Trace* snapshot on screen (RTA or Transfer Function).
 - **`Mouse Wheel` over plot**: Logarithmic horizontal frequency zoom (`Hz`) centered at the cursor.
 - **`Shift + Mouse Wheel`**: Vertical level zoom (`dB`) centered at the cursor.
-- **`Left-Click Drag`**: Pans across frequency and level.
+- **`Left-Click Drag` inside plot**: **Box Zoom** — draws a selection rectangle and zooms into that exact frequency × level region on release (`Esc` or right-click cancels).
+- **`Right/Middle-Button Drag`** or **`Ctrl + Left Drag`**: Pans across frequency and level.
+- **`Double-Click` inside plot** or **`Reset Graph`**: Restores the default zoom.
+- **Photoshop-style Guides**: drag out of the **left dB scale** to create a **vertical frequency guide**, or out of the **bottom Hz scale** to create a **horizontal level guide** (with live `Hz` / `dB` readouts). Drag a guide to move it; drag it back onto the ruler or right-click it to delete; **`Clear Guides`** removes all.
 - **`Click Input Level Meter (IN)`**: Clears the latched **`CLIP`** indicator.
 
 </details>
@@ -139,7 +142,7 @@ Continuous release numbering policy:
 Requirements: **Visual Studio 2022/2026 Build Tools (MSVC C++20)**, **CMake 3.22+**, **Ninja**, **Qt 6.8 (MSVC x64)**, and optionally **Inno Setup 6**.
 
 ```powershell
-# Clean build, run automated CTest suite, pack Single-File Qt6 + Portable + Native + Installer, and run Launch Verifier
+# Clean build, run automated CTest suite, pack Single-File Qt6 + Portable + Installer, and run Launch Verifier
 powershell -ExecutionPolicy Bypass -File scripts/build_all_releases.ps1
 ```
 

@@ -1,6 +1,5 @@
 ﻿param(
     [int]$QtLaunches = 5,
-    [int]$NativeLaunches = 3,
     [int]$AliveWaitMs = 1500
 )
 
@@ -44,12 +43,18 @@ if ($verHpp -match 'kAppVersion\s*=\s*"([^"]+)"') {
     $ExpectedVersion = ""
 }
 
-# 2. Check PE32+ integrity & file version on all executables
+# 2. Check PE32+ integrity & file version on Qt 6 executables & Setup installer
 $ExeTargets = @(
     @{ Name = "Qt6 Root";     Path = (Join-Path $Root "PAAnalyzer.exe");                         Launches = $QtLaunches },
-    @{ Name = "Qt6 Portable"; Path = (Join-Path $Root "PAAnalyzer_Qt_Portatil\PAAnalyzer.exe");  Launches = $QtLaunches },
-    @{ Name = "Native 0-DLL"; Path = (Join-Path $Root "PAAnalyzer_Native.exe");                  Launches = $NativeLaunches }
+    @{ Name = "Qt6 Portable"; Path = (Join-Path $Root "PAAnalyzer_Qt_Portatil\PAAnalyzer.exe");  Launches = $QtLaunches }
 )
+
+$SetupPath = Join-Path $Root "PAAnalyzer_Setup.exe"
+if (Test-Path $SetupPath) {
+    Write-Pass "Windows Installer present: PAAnalyzer_Setup.exe ($([math]::Round((Get-Item $SetupPath).Length / 1MB, 2)) MB)"
+} else {
+    Write-Fail "Windows Installer missing: PAAnalyzer_Setup.exe"
+}
 
 foreach ($t in $ExeTargets) {
     if (-not (Test-Path $t.Path)) {
