@@ -10,7 +10,7 @@
 
 **Analisador de Espectro FFT em Tempo Real, RTA, Espectrograma, Função de Transferência Dual-Channel $H_1(f)$, Decibelímetro FOH e Assistente de Alinhamento de Sistemas de Sonorização (PA)**
 
-[![Version](https://img.shields.io/badge/vers%C3%A3o-1.1.1-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/vers%C3%A3o-1.1.2-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)

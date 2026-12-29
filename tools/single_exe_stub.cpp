@@ -276,6 +276,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR lpCmdLine, int) {
         return 1;
     }
 
+    // Clean up any leftover .old / .new binaries from a previous hot-swap
+    DeleteFileW((selfPath + L".old").c_str());
+    DeleteFileW((selfPath + L".new").c_str());
+
     HANDLE hSelf = CreateFileW(selfPath.c_str(), GENERIC_READ,
                                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                                nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);

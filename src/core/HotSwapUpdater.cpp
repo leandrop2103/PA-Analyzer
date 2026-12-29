@@ -260,8 +260,13 @@ std::wstring HotSwapUpdater::currentExecutablePath() {
 
 void HotSwapUpdater::cleanupStaleFiles(const std::wstring& exePath) noexcept {
     if (exePath.empty()) return;
-    DeleteFileW((exePath + L".old").c_str());
-    DeleteFileW((exePath + L".new").c_str());
+    for (const wchar_t* suffix : {L".old", L".new"}) {
+        const std::wstring p = exePath + suffix;
+        if (GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            SetFileAttributesW(p.c_str(), FILE_ATTRIBUTE_NORMAL);
+            DeleteFileW(p.c_str());
+        }
+    }
 }
 
 std::string HotSwapUpdater::computeFileSha256(const std::wstring& filePath) {

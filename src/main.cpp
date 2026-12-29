@@ -65,6 +65,16 @@ int main(int argc, char* argv[]) {
 
     createAndShowWindow();
 
+    // The previous instance holds a Windows image lock on <exe>.old until its 900ms health check
+    // and Qt shutdown finish, so retry cleanup after it exits if .old/.new still remain.
+    if (hotSwapRestarted) {
+        for (int delayMs : {1500, 3500, 7000}) {
+            QTimer::singleShot(delayMs, &app, []() {
+                pa::core::HotSwapUpdater::cleanupStaleFiles();
+            });
+        }
+    }
+
     if (hotSwapRestarted) {
         QSettings s(QStringLiteral("PAAnalyzer"), QStringLiteral("PAAnalyzer"));
         const bool resumeCapture = s.value(QStringLiteral("hotswap/resumeCapture"), false).toBool();
