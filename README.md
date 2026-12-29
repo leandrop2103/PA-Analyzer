@@ -10,7 +10,7 @@
 
 **Real-Time FFT Spectrum Analyzer, Fractional-Octave RTA, Waterfall Spectrogram, Dual-Channel Transfer Function $H_1(f)$, FOH Decibel Meter, and PA System Alignment Suite**
 
-[![Version](https://img.shields.io/badge/version-1.1.2-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/version-1.1.3-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)
@@ -109,7 +109,7 @@
 - **`Shift + Mouse Wheel`**: Vertical level zoom (`dB`) centered at the cursor.
 - **`Left-Click Drag` inside plot**: **Box Zoom** — draws a selection rectangle and zooms into that exact frequency × level region on release (`Esc` or right-click cancels).
 - **`Right/Middle-Button Drag`** or **`Ctrl + Left Drag`**: Pans across frequency and level.
-- **`Double-Click` inside plot** or **`Reset Graph`**: Restores the default zoom.
+- **`Right-Click`** or **`Double-Click`** inside plot or **`Reset Graph`**: Restores the default zoom (`Right-drag` or `Ctrl + Left Drag` pans).
 - **Photoshop-style Guides**: drag out of the **left dB scale** to create a **vertical frequency guide**, or out of the **bottom Hz scale** to create a **horizontal level guide** (with live `Hz` / `dB` readouts). Drag a guide to move it; drag it back onto the ruler or right-click it to delete; **`Clear Guides`** removes all.
 - **`Click Input Level Meter (IN)`**: Clears the latched **`CLIP`** indicator.
 

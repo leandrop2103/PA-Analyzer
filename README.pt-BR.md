@@ -10,7 +10,7 @@
 
 **Analisador de Espectro FFT em Tempo Real, RTA, Espectrograma, Função de Transferência Dual-Channel $H_1(f)$, Decibelímetro FOH e Assistente de Alinhamento de Sistemas de Sonorização (PA)**
 
-[![Version](https://img.shields.io/badge/vers%C3%A3o-1.1.2-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
+[![Version](https://img.shields.io/badge/vers%C3%A3o-1.1.3-29B6F6?style=for-the-badge)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20%7C%20Debian%2013%20(.deb)-0078D6?style=for-the-badge&logo=windows)](https://github.com/leandrop2103/PA-Analyzer/releases)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus)](CMakeLists.txt)
 [![Qt 6](https://img.shields.io/badge/UI-Qt%206.8%20%2B%20Direct2D-41CD52?style=for-the-badge&logo=qt)](CMakeLists.txt)
@@ -109,7 +109,7 @@ O **PA Analyzer Pro** transforma qualquer PC/Notebook Windows ou Linux Debian/Ub
 - **`Shift + Roda do Mouse`**: Zoom vertical (`dB`) centralizado no cursor.
 - **`Arrastar com Botão Esquerdo` dentro do gráfico**: **Zoom por Retângulo** — desenha um retângulo de seleção e dá zoom exatamente naquela região de frequência × nível ao soltar (`Esc` ou botão direito cancela).
 - **`Arrastar com Botão Direito/Meio`** ou **`Ctrl + Arrastar`**: Desloca (*Pan*) o gráfico.
-- **`Duplo Clique` no gráfico** ou **`Resetar Gráfico`**: Restaura o zoom original.
+- **`Clique Direito`**, **`Duplo Clique`** no gráfico ou **`Resetar Gráfico`**: Restaura o zoom original (`Arrastar com botão direito` ou `Ctrl + Arrastar` desloca).
 - **Réguas estilo Photoshop**: puxe da **escala dB (esquerda)** para criar uma **guia vertical de frequência**, ou da **escala Hz (inferior)** para uma **guia horizontal de nível** (com leitura ao vivo em `Hz` / `dB`). Arraste a guia para movê-la; devolva-a para a régua ou clique com o botão direito para apagá-la; **`Limpar Guias`** remove todas.
 - **`Clique no Medidor de Entrada (IN)`**: Limpa o indicador travado de **`CLIP`**.
 

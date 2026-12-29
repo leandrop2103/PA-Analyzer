@@ -610,16 +610,20 @@ void SpectrumWidget::mousePressEvent(QMouseEvent* event) {
     if (!full.contains(pos) || boxZoom_.isActive()) return;
 
     // 3. Pan: right / middle button or Ctrl/Shift + left drag
+    // (a simple right-click without dragging resets the view on release)
     if (event->button() == Qt::RightButton || event->button() == Qt::MiddleButton
         || (event->button() == Qt::LeftButton && panModifier)) {
         dragging_ = true;
         panButton_ = event->button();
+        panMoved_ = (event->button() != Qt::RightButton);
         dragStartPos_ = pos;
         dragStartMinFreq_ = viewMinFreq_;
         dragStartMaxFreq_ = viewMaxFreq_;
         dragStartMinDb_ = (viewMode_ == audio::AnalyzerViewMode::TransferFunction) ? tfMinDb_ : viewMinDb_;
         dragStartMaxDb_ = (viewMode_ == audio::AnalyzerViewMode::TransferFunction) ? tfMaxDb_ : viewMaxDb_;
-        setCursor(Qt::ClosedHandCursor);
+        if (panMoved_) {
+            setCursor(Qt::ClosedHandCursor);
+        }
         return;
     }
 
@@ -660,8 +664,13 @@ void SpectrumWidget::mouseReleaseEvent(QMouseEvent* event) {
         return;
     }
     if (dragging_ && event->button() == panButton_) {
+        const bool wasRightClick = (panButton_ == Qt::RightButton && !panMoved_);
         dragging_ = false;
         panButton_ = Qt::NoButton;
+        panMoved_ = false;
+        if (wasRightClick) {
+            resetView();
+        }
         applyHoverCursor();
     }
 }
@@ -678,6 +687,13 @@ void SpectrumWidget::mouseMoveEvent(QMouseEvent* event) {
         boxZoom_.update(cursorPos_);
         setCursor(Qt::CrossCursor);
     } else if (dragging_) {
+        if (!panMoved_ && (cursorPos_ - dragStartPos_).manhattanLength() < 5) {
+            return;
+        }
+        if (!panMoved_) {
+            panMoved_ = true;
+            setCursor(Qt::ClosedHandCursor);
+        }
         const double dx = static_cast<double>(event->pos().x() - dragStartPos_.x());
         const double dy = static_cast<double>(event->pos().y() - dragStartPos_.y());
 

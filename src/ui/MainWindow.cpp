@@ -422,7 +422,7 @@ void MainWindow::buildUi() {
 
     btnClearPeak_ = new QPushButton(trUi("Limpar Peak Hold"), botPanel);
     btnResetGraph_ = new QPushButton(trUi("Resetar Gráfico"), botPanel);
-    btnResetGraph_->setToolTip(trUi("Zoom por retângulo: clique e arraste no gráfico  |  Mover: botão direito/meio ou Ctrl+arrastar  |  Duplo clique: resetar zoom"));
+    btnResetGraph_->setToolTip(trUi("Zoom por retângulo: clique e arraste no gráfico  |  Clique direito ou duplo clique: resetar zoom  |  Mover: Ctrl+arrastar ou arrastar com botão direito/meio"));
     btnClearGuides_ = new QPushButton(trUi("Limpar Guias"), botPanel);
     btnClearGuides_->setToolTip(trUi("Remove todas as linhas-guia. Dica: puxe da escala dB (esquerda) para criar uma guia vertical de frequência, ou da escala Hz (inferior) para uma guia horizontal de nível. Arraste a guia para fora do gráfico ou clique com o botão direito para apagá-la."));
     btnZoomIn_ = new QPushButton(trUi("Zoom +"), botPanel);

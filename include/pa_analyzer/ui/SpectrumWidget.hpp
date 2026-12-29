@@ -142,6 +142,7 @@ private:
     double dragStartMinDb_{-100.0};
     double dragStartMaxDb_{0.0};
     Qt::MouseButton panButton_{Qt::NoButton};
+    bool panMoved_{false};
 
     // Rubber-band Box Zoom (left-drag inside plot)
     enum class BoxTarget { Rta, TfMag, TfPhase };

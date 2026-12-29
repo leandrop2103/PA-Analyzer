@@ -785,9 +785,9 @@ const std::unordered_map<std::string_view, TransPair>& dictionary() {
         {"Remove todas as linhas-guia. Dica: puxe da escala dB (esquerda) para criar uma guia vertical de frequência, ou da escala Hz (inferior) para uma guia horizontal de nível. Arraste a guia para fora do gráfico ou clique com o botão direito para apagá-la.",
          {"Removes all guide lines. Tip: drag out of the dB scale (left) to create a vertical frequency guide, or out of the Hz scale (bottom) for a horizontal level guide. Drag a guide off the plot or right-click it to delete it.",
           "Elimina todas las guías. Consejo: arrastre desde la escala dB (izquierda) para crear una guía vertical de frecuencia, o desde la escala Hz (inferior) para una guía horizontal de nivel. Arrastre la guía fuera del gráfico o haga clic derecho para borrarla."}},
-        {"Zoom por retângulo: clique e arraste no gráfico  |  Mover: botão direito/meio ou Ctrl+arrastar  |  Duplo clique: resetar zoom",
-         {"Box zoom: click and drag on the plot  |  Pan: right/middle button or Ctrl+drag  |  Double-click: reset zoom",
-          "Zoom por rectángulo: clic y arrastre en el gráfico  |  Desplazar: botón derecho/central o Ctrl+arrastrar  |  Doble clic: restablecer zoom"}},
+        {"Zoom por retângulo: clique e arraste no gráfico  |  Clique direito ou duplo clique: resetar zoom  |  Mover: Ctrl+arrastar ou arrastar com botão direito/meio",
+         {"Box zoom: click and drag on the plot  |  Right-click or double-click: reset zoom  |  Pan: Ctrl+drag or right/middle-drag",
+          "Zoom por rectángulo: clic y arrastre en el gráfico  |  Clic derecho o doble clic: restablecer zoom  |  Desplazar: Ctrl+arrastrar o arrastrar con botón derecho/central"}},
 
         // ====================================================================
         // SettingsDialog
